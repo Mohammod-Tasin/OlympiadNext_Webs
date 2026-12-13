@@ -7,6 +7,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils/cn";
 import { getMyRegistrations } from "@/lib/api/registrationsApi";
+import { openProtectedFile } from "@/lib/api/client";
 import { getEventRounds } from "@/lib/api/roundsApi";
 import type { Registration } from "@/types/registration";
 
@@ -88,6 +89,10 @@ function useRegistrationHighlights(registrations: Registration[] | null) {
   return highlights;
 }
 
+function alertDownloadFailed() {
+  window.alert("Could not open the admit card. Please sign in again and retry.");
+}
+
 /** A registration's footer: admit-card status (download link once issued,
  * otherwise a "not yet issued" note for an approved registration) plus a
  * round-entry action whose label/behavior depends on review status —
@@ -100,11 +105,13 @@ function RegistrationFooter({
   registration: Registration;
   highlight?: RegistrationHighlight | null;
 }) {
-  const admitCard = registration.admit_card_url ? (
-    <a
-      href={registration.admit_card_url}
-      target="_blank"
-      rel="noopener noreferrer"
+  const admitCardUrl = registration.admit_card_url;
+  const admitCard = admitCardUrl ? (
+    <button
+      type="button"
+      onClick={() => {
+        openProtectedFile(admitCardUrl).catch(() => alertDownloadFailed());
+      }}
       className="inline-flex items-center gap-1.5 text-sm font-medium text-olympiad-500 hover:text-olympiad-800"
     >
       <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 shrink-0" aria-hidden="true">
@@ -112,7 +119,7 @@ function RegistrationFooter({
         <path d="M4.5 15.5v3a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       Download admit card
-    </a>
+    </button>
   ) : registration.status === "approved" ? (
     <span className="text-xs text-text-muted">Admit card: not yet issued</span>
   ) : registration.status === "pending" ? (
@@ -204,7 +211,7 @@ function RegistrationsCard({
                       {reg.event_title || "Exam registration"}
                     </p>
                     <p className="text-xs text-text-muted">
-                      {reg.payment_method.toUpperCase()} · TrxID {reg.transaction_id}
+                      {reg.roll_number ? `Roll ${reg.roll_number} · ` : ""}{reg.payment_method === "offline" ? "OFFLINE PAYMENT" : `${reg.payment_method.toUpperCase()} · TrxID ${reg.transaction_id}`}
                     </p>
                   </div>
                   <span

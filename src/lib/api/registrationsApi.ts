@@ -1,6 +1,7 @@
 import { apiFetch, ApiError } from "./client";
 import type {
   CreateRegistrationRequest,
+  CreateScholarshipRegistrationRequest,
   Registration,
   RegistrationEvent,
 } from "@/types/registration";
@@ -38,6 +39,32 @@ export async function getRegistrationEvent(): Promise<RegistrationEvent | null> 
  * - 400 malformed method / number / transaction id
  */
 export function submitRegistration(payload: CreateRegistrationRequest) {
+  return apiFetch<Registration>("/api/user/registrations", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+/**
+ * A specific event by id (any event, not only the homepage's active one),
+ * with the caller's `is_registered` flag when signed in.
+ */
+export async function getRegistrationEventById(id: string): Promise<RegistrationEvent | null> {
+  try {
+    const e = await apiFetch<RegistrationEvent>(`/api/client/events/${encodeURIComponent(id)}`);
+    return e && e.id ? e : null;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+/**
+ * Submits a scholarship registration (e.g. EGA). The response carries the
+ * roll number. Same error statuses as `submitRegistration`, plus
+ * 409 "registration capacity for this group is full".
+ */
+export function submitScholarshipRegistration(payload: CreateScholarshipRegistrationRequest) {
   return apiFetch<Registration>("/api/user/registrations", {
     method: "POST",
     body: payload,

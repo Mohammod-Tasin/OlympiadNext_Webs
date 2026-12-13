@@ -41,6 +41,35 @@ export function configureApiClient(config: {
  * timer, and its mount bootstrap) onto a single in-flight refresh call, so
  * concurrent triggers never race two refresh requests against the backend.
  */
+/**
+ * Opens an owner-only backend file (e.g. "/uploads/admit-cards/<id>/x.pdf")
+ * in a new tab. A plain <a href> can neither reach the API origin nor send
+ * the Bearer token those routes require, so the file is fetched as a Blob
+ * and shown via an object URL. The tab is opened synchronously (before the
+ * fetch) so pop-up blockers treat it as a user action.
+ */
+export async function openProtectedFile(path: string): Promise<void> {
+  const url = /^https?:\/\//i.test(path) ? path : `${API_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+  const tab = window.open("", "_blank");
+  const request = (token: string | null) =>
+    fetch(url, { credentials: "include", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  try {
+    let res = await request(getAccessToken());
+    if (res.status === 401) {
+      const token = await refreshOnce();
+      if (token) res = await request(token);
+    }
+    if (!res.ok) throw new ApiError(res.status, `Could not open the file (${res.status}).`);
+    const objectUrl = URL.createObjectURL(await res.blob());
+    if (tab) tab.location.href = objectUrl;
+    else window.location.href = objectUrl;
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  } catch (err) {
+    tab?.close();
+    throw err;
+  }
+}
+
 export function refreshOnce(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = refreshAccessToken().finally(() => {

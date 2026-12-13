@@ -99,7 +99,7 @@ export function HeroEventBanner({ config = heroConfig }: HeroEventBannerProps) {
           {/* Content card: frosted panel on mobile, dissolves to bare copy on lg+. */}
           <div className="flex w-full max-w-xl flex-col items-center gap-6 rounded-[2rem] bg-white/75 px-6 py-9 text-center shadow-[0_16px_50px_rgb(15,23,42,0.12)] ring-1 ring-white/60 backdrop-blur-xl lg:max-w-none lg:items-end lg:rounded-none lg:bg-transparent lg:p-0 lg:text-right lg:shadow-none lg:ring-0 lg:backdrop-blur-none">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-medal-500/30 bg-medal-50/90 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-medal-700 backdrop-blur-sm">
-              Upcoming Event
+              {config.dateTentative ? "Coming Soon · Shikhor" : "Upcoming Event"}
             </span>
 
             <h1 className="max-w-xl text-4xl font-extrabold tracking-tight text-olympiad-900 sm:text-5xl lg:text-5xl xl:text-6xl">
@@ -114,7 +114,9 @@ export function HeroEventBanner({ config = heroConfig }: HeroEventBannerProps) {
               {config.eventDate}
             </div>
 
-            <CountdownTimer targetDate={config.eventDateISO} className="justify-center lg:justify-end" />
+            {!config.dateTentative && (
+              <CountdownTimer targetDate={config.eventDateISO} className="justify-center lg:justify-end" />
+            )}
 
             <p className="max-w-lg text-base text-text-muted sm:text-lg">{config.description}</p>
 

@@ -24,6 +24,8 @@ export interface HeroEventConfig {
    * registrations. Absent in the static fallback — there is no event to
    * enter, so the registered state never shows. */
   eventId?: string;
+  /** The date is only approximate: show `eventDate` text, no countdown. */
+  dateTentative?: boolean;
 }
 
 // Fallback used when the backend has no active event (or the request fails).
@@ -31,11 +33,12 @@ export interface HeroEventConfig {
 // only fills the copy, date, image, and button links that the API does not
 // provide (button text/hrefs), and stands in wholesale when there is no event.
 export const heroConfig: HeroEventConfig = {
-  title: "National Math Olympiad 2026",
-  eventDate: "Sep 15, 2026 • 10:00 AM",
-  eventDateISO: "2026-09-15T10:00:00+06:00",
+  title: "Math Academic Olympiad 2027",
+  eventDate: "First week of February 2027 (tentative)",
+  eventDateISO: "2027-02-04T10:00:00+06:00",
+  dateTentative: true,
   description:
-    "Compete with the brightest young science enthusiasts in the country. Register your school and take on challenging, curriculum-aligned problems designed to sharpen real olympiad instincts.",
+    "Shikhor's own academic olympiad. Take on challenging, curriculum-aligned math problems designed to sharpen real olympiad instincts. Registration details coming soon.",
   image: "/assets/landing_bg.svg",
   imageAlt: "Illustration of a student preparing for the National Math Olympiad",
   registerButtonText: "Register Now",
