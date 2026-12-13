@@ -26,6 +26,7 @@ import type {
 
 const MAX_SIGNATURE_BYTES = 5 * 1024 * 1024;
 const SIGNATURE_TYPES = ["image/jpeg", "image/png"];
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_BIRTH_CERT_BYTES = 10 * 1024 * 1024;
 const BIRTH_CERT_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 // Printed on the PDF admit card with standard fonts (no Bangla glyphs).
@@ -74,7 +75,7 @@ function normalizeMobile(raw: string): string | null {
 }
 
 type FieldErrors = Partial<
-  Record<"name" | "gender" | "school" | "guardian" | "guardianMobile" | "signature" | "birthCert" | "sender" | "trx", string>
+  Record<"name" | "gender" | "school" | "guardian" | "guardianMobile" | "photo" | "signature" | "birthCert" | "sender" | "trx", string>
 >;
 
 const STATUS_COPY: Record<Registration["status"], { label: string; className: string; help: string }> = {
@@ -259,6 +260,7 @@ function EgaContent() {
   const [school, setSchool] = useState("");
   const [guardian, setGuardian] = useState("");
   const [guardianMobile, setGuardianMobile] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
   const [signature, setSignature] = useState<File | null>(null);
   const [birthCert, setBirthCert] = useState<File | null>(null);
   const [method, setMethod] = useState<ScholarshipPaymentMethod>("offline");
@@ -335,6 +337,9 @@ function EgaContent() {
     if (!guardian.trim()) next.guardian = "অভিভাবকের নাম লিখুন।";
     const mobile = normalizeMobile(guardianMobile);
     if (!mobile) next.guardianMobile = "সঠিক মোবাইল নম্বর দিন, যেমন 01712345678।";
+    if (!photo) next.photo = "পরীক্ষার্থীর ছবি আপলোড করুন।";
+    else if (!SIGNATURE_TYPES.includes(photo.type)) next.photo = "শুধু JPG বা PNG ছবি।";
+    else if (photo.size > MAX_PHOTO_BYTES) next.photo = "ছবি ৫ MB এর কম হতে হবে।";
     if (!signature) next.signature = "স্বাক্ষরের ছবি আপলোড করুন।";
     else if (!SIGNATURE_TYPES.includes(signature.type)) next.signature = "শুধু JPG বা PNG ছবি।";
     else if (signature.size > MAX_SIGNATURE_BYTES) next.signature = "ছবি ৫ MB এর কম হতে হবে।";
@@ -353,7 +358,7 @@ function EgaContent() {
     }
 
     setErrors(next);
-    if (Object.keys(next).length > 0 || !signature || !birthCert || !gender || !mobile) {
+    if (Object.keys(next).length > 0 || !photo || !signature || !birthCert || !gender || !mobile) {
       // Bring the first problem into view on small screens.
       requestAnimationFrame(() =>
         document.querySelector("[aria-invalid='true'], [data-field-error]")?.scrollIntoView({ behavior: "smooth", block: "center" }),
@@ -363,6 +368,7 @@ function EgaContent() {
 
     setSubmitting(true);
     try {
+      const photoUploaded = await uploadUserFile(photo);
       const uploaded = await uploadUserFile(signature);
       const birthUploaded = await uploadUserFile(birthCert);
       const reg = await submitScholarshipRegistration({
@@ -378,6 +384,7 @@ function EgaContent() {
         guardian_mobile: mobile,
         signature_url: uploaded.url,
         birth_certificate_url: birthUploaded.url,
+        photo_url: photoUploaded.url,
       });
       setExisting(reg);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -459,9 +466,9 @@ function EgaContent() {
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         {/* 1 — Student */}
         <Panel className="space-y-5 p-6 sm:p-8">
-          <StepHeading step="১" title="শিক্ষার্থীর তথ্য" subtitle="নাম ও স্কুলের নাম ইংরেজিতে লিখুন, অ্যাডমিট কার্ডে এভাবেই ছাপা হবে।" />
+          <StepHeading step="১" title="শিক্ষার্থীর তথ্য" subtitle="জন্মনিবন্ধন সনদে যেভাবে আছে সেভাবে নাম ইংরেজিতে লিখুন। স্কুলের নামও ইংরেজিতে।" />
           <Input
-            label="Student's name in English · শিক্ষার্থীর নাম"
+            label="Student's Full Name in English (নিবন্ধন অনুযায়ী)"
             placeholder="e.g. Most. Zannati Khatun"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -531,7 +538,16 @@ function EgaContent() {
 
         {/* 2 — Documents */}
         <Panel className="space-y-5 p-6 sm:p-8">
-          <StepHeading step="২" title="কাগজপত্র" subtitle="পরিষ্কার ছবি দিন, যাতে সহজে পড়া যায়।" />
+          <StepHeading step="২" title="ছবি ও কাগজপত্র" subtitle="পরিষ্কার ছবি দিন, যাতে সহজে পড়া যায়।" />
+          <FileInput
+            label="Examinee's photo · পরীক্ষার্থীর ছবি"
+            hint="সাম্প্রতিক পাসপোর্ট সাইজের রঙিন ছবি, মুখ পরিষ্কার দেখা যায় এমন (JPG বা PNG, ৫ MB এর কম)। এটি অ্যাডমিট কার্ডে ছাপা হবে।"
+            accept="image/jpeg,image/png"
+            file={photo}
+            onFileChange={setPhoto}
+            error={errors.photo}
+            required
+          />
           <FileInput
             label="Student's signature · শিক্ষার্থীর স্বাক্ষর"
             hint="সাদা কাগজে কালো কলমে স্বাক্ষর করে ছবি তুলুন (JPG বা PNG, ৫ MB এর কম)। এটি অ্যাডমিট কার্ডে ছাপা হবে।"

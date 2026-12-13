@@ -7,13 +7,14 @@ import type { User } from "@/types/auth";
 
 const ONBOARDING_PATH = "/onboarding";
 
-// A user must finish onboarding while any academic field is still missing or
+// A user must finish onboarding while name or institution is still missing or
 // the account has not left the `unverified` state (no verification document
 // submitted yet). `pending` accounts are considered done — they browse
 // freely; only exam entry stays gated (a future concern).
 function needsOnboarding(user: User | null): boolean {
   if (!user) return true;
-  const missingDetails = !user.full_name || !user.institution_name || !user.level || !user.medium;
+  // Level and medium are optional now (no longer asked during onboarding).
+  const missingDetails = !user.full_name || !user.institution_name;
   return missingDetails || user.verification_status === "unverified";
 }
 

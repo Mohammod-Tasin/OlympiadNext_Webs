@@ -46,6 +46,8 @@ export interface CreateScholarshipRegistrationRequest {
   signature_url: string;
   /** URL returned by `uploadUserFile` (birth registration certificate, PDF or image). */
   birth_certificate_url: string;
+  /** URL returned by `uploadUserFile` (examinee's photo, JPG/PNG; printed on the admit card). */
+  photo_url: string;
   offline_note?: string;
 }
 
@@ -74,6 +76,7 @@ export interface Registration {
   guardian_mobile?: string;
   signature_url?: string;
   birth_certificate_url?: string;
+  photo_url?: string;
   offline_note?: string;
 }
 

@@ -6,24 +6,22 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/lib/auth/useAuth";
 import { uploadUserFile, updateUserProfile } from "@/lib/api/userApi";
 import { ApiError } from "@/lib/api/client";
-import { LEVEL_OPTIONS, MEDIUM_OPTIONS, VERIFICATION_DOC_LABEL } from "@/lib/constants/academic";
+import { VERIFICATION_DOC_LABEL } from "@/lib/constants/academic";
 import { DOC_ACCEPT, IMAGE_ACCEPT, validateFile } from "@/lib/utils/fileValidation";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { FileInput } from "@/components/ui/FileInput";
 import { Button } from "@/components/ui/Button";
 import { Stepper } from "@/components/ui/Stepper";
 import type { User } from "@/types/auth";
 
-// The user has finished onboarding once name + academic fields are set and
-// the account has left the `unverified` state (i.e. the document was
-// submitted). Mirrors ProtectedRoute's `needsOnboarding` check.
+// The user has finished onboarding once name + institution are set and the
+// account has left the `unverified` state (i.e. the document was
+// submitted). Level and medium are no longer asked here (they stay
+// optional on the profile page). Mirrors ProtectedRoute's check.
 function onboardingComplete(user: User | null): boolean {
   return Boolean(
     user?.full_name &&
       user?.institution_name &&
-      user?.level &&
-      user?.medium &&
       user?.verification_status &&
       user.verification_status !== "unverified",
   );
@@ -35,8 +33,6 @@ function OnboardingContent() {
 
   const [fullName, setFullName] = useState(user?.full_name ?? "");
   const [institutionName, setInstitutionName] = useState(user?.institution_name ?? "");
-  const [level, setLevel] = useState(user?.level ?? "");
-  const [medium, setMedium] = useState(user?.medium ?? "");
   const [verificationDoc, setVerificationDoc] = useState<File | null>(null);
   const [profilePicture, setProfilePicture] = useState<File | null>(null);
 
@@ -90,8 +86,9 @@ function OnboardingContent() {
       await updateUserProfile({
         full_name: fullName.trim(),
         institution_name: institutionName.trim(),
-        level,
-        medium,
+        // Not collected here any more; empty keeps whatever is stored.
+        level: user?.level ?? "",
+        medium: user?.medium ?? "",
         verification_doc: doc.url,
         profile_picture: picture?.url,
       });
@@ -137,40 +134,6 @@ function OnboardingContent() {
               value={institutionName}
               onChange={(e) => setInstitutionName(e.target.value)}
             />
-
-            <Select
-              id="level"
-              label="Level [শ্রেণি / স্তর]"
-              required
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-            >
-              <option value="" disabled>
-                Select your level
-              </option>
-              {LEVEL_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
-
-            <Select
-              id="medium"
-              label="Medium [মাধ্যম]"
-              required
-              value={medium}
-              onChange={(e) => setMedium(e.target.value)}
-            >
-              <option value="" disabled>
-                Select your medium
-              </option>
-              {MEDIUM_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </Select>
 
             <FileInput
               id="verification-doc"

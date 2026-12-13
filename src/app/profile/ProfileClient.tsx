@@ -153,7 +153,7 @@ function ProfileContent() {
                 value={institutionName}
                 onChange={(e) => setInstitutionName(e.target.value)}
               />
-              <Select id="level" label="Level" required value={level} onChange={(e) => setLevel(e.target.value)}>
+              <Select id="level" label="Level (optional)" value={level} onChange={(e) => setLevel(e.target.value)}>
                 <option value="" disabled>
                   Select your level
                 </option>
@@ -163,7 +163,7 @@ function ProfileContent() {
                   </option>
                 ))}
               </Select>
-              <Select id="medium" label="Medium" required value={medium} onChange={(e) => setMedium(e.target.value)}>
+              <Select id="medium" label="Medium (optional)" value={medium} onChange={(e) => setMedium(e.target.value)}>
                 <option value="" disabled>
                   Select your medium
                 </option>
