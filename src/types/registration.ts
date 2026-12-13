@@ -44,6 +44,8 @@ export interface CreateScholarshipRegistrationRequest {
   guardian_mobile: string;
   /** URL returned by `uploadUserFile` (an image of the student's signature). */
   signature_url: string;
+  /** URL returned by `uploadUserFile` (birth registration certificate, PDF or image). */
+  birth_certificate_url: string;
   offline_note?: string;
 }
 
@@ -71,6 +73,7 @@ export interface Registration {
   guardian_name?: string;
   guardian_mobile?: string;
   signature_url?: string;
+  birth_certificate_url?: string;
   offline_note?: string;
 }
 

@@ -27,6 +27,8 @@ import type {
 
 const MAX_SIGNATURE_BYTES = 5 * 1024 * 1024;
 const SIGNATURE_TYPES = ["image/jpeg", "image/png"];
+const MAX_BIRTH_CERT_BYTES = 10 * 1024 * 1024;
+const BIRTH_CERT_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 // Printed on the PDF admit card with standard fonts (no Bangla glyphs).
 const LATIN_TEXT = /^[A-Za-z0-9 .,'()&/-]+$/;
 
@@ -49,7 +51,7 @@ function normalizeMobile(raw: string): string | null {
 }
 
 type FieldErrors = Partial<
-  Record<"name" | "gender" | "school" | "guardian" | "guardianMobile" | "signature" | "sender" | "trx", string>
+  Record<"name" | "gender" | "school" | "guardian" | "guardianMobile" | "signature" | "birthCert" | "sender" | "trx", string>
 >;
 
 const STATUS_COPY: Record<Registration["status"], { label: string; className: string; help: string }> = {
@@ -136,6 +138,7 @@ function EgaContent() {
   const [guardian, setGuardian] = useState("");
   const [guardianMobile, setGuardianMobile] = useState("");
   const [signature, setSignature] = useState<File | null>(null);
+  const [birthCert, setBirthCert] = useState<File | null>(null);
   const [method, setMethod] = useState<ScholarshipPaymentMethod>("offline");
   const [senderNumber, setSenderNumber] = useState("");
   const [transactionId, setTransactionId] = useState("");
@@ -213,6 +216,9 @@ function EgaContent() {
     if (!signature) next.signature = "স্বাক্ষরের ছবি আপলোড করুন।";
     else if (!SIGNATURE_TYPES.includes(signature.type)) next.signature = "শুধু JPG বা PNG ছবি।";
     else if (signature.size > MAX_SIGNATURE_BYTES) next.signature = "ছবি ৫ MB এর কম হতে হবে।";
+    if (!birthCert) next.birthCert = "জন্মনিবন্ধন সনদ আপলোড করুন।";
+    else if (!BIRTH_CERT_TYPES.includes(birthCert.type)) next.birthCert = "শুধু JPG, PNG বা PDF ফাইল।";
+    else if (birthCert.size > MAX_BIRTH_CERT_BYTES) next.birthCert = "ফাইল ১০ MB এর কম হতে হবে।";
 
     let sender = "";
     let trx = "";
@@ -224,11 +230,12 @@ function EgaContent() {
     }
 
     setErrors(next);
-    if (Object.keys(next).length > 0 || !signature || !gender || !mobile) return;
+    if (Object.keys(next).length > 0 || !signature || !birthCert || !gender || !mobile) return;
 
     setSubmitting(true);
     try {
       const uploaded = await uploadUserFile(signature);
+      const birthUploaded = await uploadUserFile(birthCert);
       const reg = await submitScholarshipRegistration({
         event_id: cls.eventId,
         payment_method: method,
@@ -241,6 +248,7 @@ function EgaContent() {
         guardian_name: guardian.trim(),
         guardian_mobile: mobile,
         signature_url: uploaded.url,
+        birth_certificate_url: birthUploaded.url,
       });
       setExisting(reg);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -335,6 +343,15 @@ function EgaContent() {
                   file={signature}
                   onFileChange={setSignature}
                   error={errors.signature}
+                  required
+                />
+                <FileInput
+                  label="Birth registration certificate · জন্মনিবন্ধন সনদ"
+                  hint="জন্মনিবন্ধন সনদের পরিষ্কার ছবি বা স্ক্যান (JPG, PNG বা PDF, ১০ MB এর কম)। শুধু আয়োজকরা যাচাইয়ের জন্য দেখবেন।"
+                  accept="image/jpeg,image/png,application/pdf"
+                  file={birthCert}
+                  onFileChange={setBirthCert}
+                  error={errors.birthCert}
                   required
                 />
               </section>
