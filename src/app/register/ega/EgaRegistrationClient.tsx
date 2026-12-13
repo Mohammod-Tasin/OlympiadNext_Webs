@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FileInput } from "@/components/ui/FileInput";
@@ -31,6 +30,8 @@ const MAX_BIRTH_CERT_BYTES = 10 * 1024 * 1024;
 const BIRTH_CERT_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 // Printed on the PDF admit card with standard fonts (no Bangla glyphs).
 const LATIN_TEXT = /^[A-Za-z0-9 .,'()&/-]+$/;
+// Matches the backend column width; there is no format rule beyond that.
+const MAX_TRX_LEN = 64;
 
 const METHOD_LABEL: Record<ScholarshipPaymentMethod, string> = {
   bkash: "bKash",
@@ -38,10 +39,32 @@ const METHOD_LABEL: Record<ScholarshipPaymentMethod, string> = {
   offline: "Offline (নগদ টাকা)",
 };
 
-// Same shape rules as the payment page; the admin still checks every one.
-const TRX_PATTERN: Record<"bkash" | "nagad", RegExp> = {
-  bkash: /^[A-Z0-9]{10}$/,
-  nagad: /^[A-Z0-9]{8,14}$/,
+/** Brand colours for the wallet panels, so students recognise them at a glance. */
+const METHOD_STYLE: Record<
+  ScholarshipPaymentMethod,
+  { dot: string; selected: string; panel: string; accent: string; sub: string }
+> = {
+  bkash: {
+    dot: "bg-[#E2136E]",
+    selected: "border-[#E2136E] bg-[#E2136E]/5 ring-2 ring-[#E2136E]/20",
+    panel: "bg-gradient-to-br from-[#E2136E] to-[#B80F59]",
+    accent: "text-[#E2136E]",
+    sub: "text-pink-100",
+  },
+  nagad: {
+    dot: "bg-[#F6921E]",
+    selected: "border-[#F6921E] bg-[#F6921E]/5 ring-2 ring-[#F6921E]/25",
+    panel: "bg-gradient-to-br from-[#F6921E] to-[#E5501E]",
+    accent: "text-[#E5501E]",
+    sub: "text-orange-100",
+  },
+  offline: {
+    dot: "bg-olympiad-800",
+    selected: "border-olympiad-700 bg-olympiad-50 ring-2 ring-olympiad-300/40",
+    panel: "bg-gradient-to-br from-olympiad-800 to-olympiad-900",
+    accent: "text-olympiad-800",
+    sub: "text-olympiad-100",
+  },
 };
 
 function normalizeMobile(raw: string): string | null {
@@ -57,7 +80,7 @@ type FieldErrors = Partial<
 const STATUS_COPY: Record<Registration["status"], { label: string; className: string; help: string }> = {
   pending: {
     label: "পেমেন্ট যাচাই চলছে · Pending",
-    className: "bg-amber-50 text-amber-700 ring-amber-600/20",
+    className: "bg-amber-50 text-amber-800 ring-amber-600/20",
     help: "আপনার পেমেন্ট যাচাই হলে অ্যাডমিট কার্ড এখানে পাওয়া যাবে।",
   },
   approved: {
@@ -72,55 +95,154 @@ const STATUS_COPY: Record<Registration["status"], { label: string; className: st
   },
 };
 
+function eventDateText(event: RegistrationEvent): string {
+  if (event.date_tbd) return event.event_date_text?.trim() || "শীঘ্রই ঘোষণা হবে";
+  return new Date(event.event_date).toLocaleDateString("en-GB", {
+    timeZone: "Asia/Dhaka",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+/* ───────────────────────── Shared pieces ───────────────────────── */
+
+function Panel({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "rounded-3xl border border-gray-100 bg-white shadow-[0_1px_2px_rgb(2,16,36,0.06),0_16px_40px_rgb(2,16,36,0.08)]",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+function StepHeading({ step, title, subtitle }: { step: string; title: string; subtitle?: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-olympiad-800 text-sm font-semibold text-white">
+        {step}
+      </span>
+      <div>
+        <h2 className="text-lg font-semibold text-olympiad-900">{title}</h2>
+        {subtitle && <p className="text-sm text-text-muted">{subtitle}</p>}
+      </div>
+    </div>
+  );
+}
+
+function InfoChip({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/15">
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-medal-500">{label}</p>
+      <p className="mt-0.5 font-medium text-white">{value}</p>
+    </div>
+  );
+}
+
+function CopyButton({ value, light }: { value: string; light?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(value)
+          .then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1800);
+          })
+          .catch(() => undefined);
+      }}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition",
+        light ? "bg-white text-olympiad-900 hover:bg-white/90" : "bg-olympiad-800 text-white hover:bg-olympiad-900",
+      )}
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true">
+        {copied ? (
+          <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <>
+            <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M15.5 8.5V6a1.5 1.5 0 00-1.5-1.5H6A1.5 1.5 0 004.5 6v8A1.5 1.5 0 006 15.5h2.5" stroke="currentColor" strokeWidth="1.8" />
+          </>
+        )}
+      </svg>
+      {copied ? "কপি হয়েছে" : "কপি করুন"}
+    </button>
+  );
+}
+
+/* ───────────────────────── Registered state ───────────────────────── */
+
 function RegisteredCard({ reg, classLabel }: { reg: Registration; classLabel: string }) {
   const status = STATUS_COPY[reg.status];
   return (
-    <Card>
-      <CardHeader>
-        <p className="text-sm font-medium text-olympiad-500">{EGA.examTitle} · {classLabel}</p>
-        <h1 className="text-2xl font-bold text-olympiad-900">রেজিস্ট্রেশন সম্পন্ন হয়েছে</h1>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="rounded-2xl border border-olympiad-100 bg-olympiad-50 p-5 text-center">
-          <p className="text-xs font-medium uppercase tracking-widest text-olympiad-500">Roll No · রোল নম্বর</p>
-          <p className="mt-1 font-mono text-4xl font-bold tracking-[0.3em] text-olympiad-900">{reg.roll_number ?? "—"}</p>
-          <p className="mt-2 text-sm text-olympiad-700">রোল নম্বরটি লিখে রাখুন। অফলাইনে টাকা দিলে এই রোল নম্বর বলুন।</p>
+    <Panel className="overflow-hidden">
+      <div className="relative bg-olympiad-900 px-6 py-8 text-center text-white sm:px-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-medal-500/20 blur-3xl"
+        />
+        <p className="relative text-sm text-olympiad-100">{EGA.examTitle} · {classLabel}</p>
+        <h1 className="relative mt-1 text-2xl font-bold">রেজিস্ট্রেশন সম্পন্ন হয়েছে 🎉</h1>
+        <div className="relative mx-auto mt-6 max-w-xs rounded-2xl border-2 border-dashed border-medal-500/70 bg-white/5 px-6 py-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-medal-500">Roll No · রোল নম্বর</p>
+          <p className="mt-1 font-mono text-5xl font-bold tracking-[0.2em]">{reg.roll_number ?? "—"}</p>
         </div>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Detail label="Name" value={reg.applicant_name ?? "—"} />
-          <Detail label="Class" value={classLabel} />
-          <Detail label="School" value={reg.school_name ?? "—"} />
-          <Detail label="Payment" value={METHOD_LABEL[reg.payment_method] + (reg.transaction_id ? ` · ${reg.transaction_id}` : "")} />
+        <p className="relative mt-4 text-sm text-olympiad-100/90">
+          রোল নম্বরটি লিখে রাখুন। অফলাইনে টাকা দিলে এই রোল নম্বর বলুন।
+        </p>
+      </div>
+
+      <div className="space-y-6 px-6 py-6 sm:px-10">
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <Detail label="Name · নাম" value={reg.applicant_name ?? "—"} />
+          <Detail label="Class · শ্রেণি" value={classLabel} />
+          <Detail label="School · স্কুল" value={reg.school_name ?? "—"} />
+          <Detail
+            label="Payment · পেমেন্ট"
+            value={METHOD_LABEL[reg.payment_method] + (reg.transaction_id ? ` · ${reg.transaction_id}` : "")}
+          />
         </dl>
-        <div>
-          <span className={cn("inline-flex rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset", status.className)}>
+        <div className="rounded-2xl bg-gray-50 p-4">
+          <span className={cn("inline-flex rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-inset", status.className)}>
             {status.label}
           </span>
           <p className="mt-2 text-sm text-olympiad-700">{status.help}</p>
         </div>
-      </CardContent>
-      <CardFooter className="flex flex-wrap gap-3">
-        {reg.admit_card_url && (
-          <Button onClick={() => void openProtectedFile(reg.admit_card_url!).catch(() => undefined)}>
-            Download admit card
-          </Button>
-        )}
-        <Link href="/dashboard">
-          <Button variant="outline">Go to dashboard</Button>
-        </Link>
-      </CardFooter>
-    </Card>
+        <div className="flex flex-wrap gap-3">
+          {reg.admit_card_url && (
+            <Button size="lg" onClick={() => void openProtectedFile(reg.admit_card_url!).catch(() => undefined)}>
+              <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
+                <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Download admit card
+            </Button>
+          )}
+          <Link href="/dashboard">
+            <Button size="lg" variant="outline">Go to dashboard</Button>
+          </Link>
+        </div>
+      </div>
+    </Panel>
   );
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-text-muted">{label}</dt>
-      <dd className="mt-0.5 font-medium text-olympiad-900">{value}</dd>
+    <div className="rounded-2xl border border-gray-100 px-4 py-3">
+      <dt className="text-[11px] font-semibold uppercase tracking-widest text-text-muted">{label}</dt>
+      <dd className="mt-0.5 break-words font-medium text-olympiad-900">{value}</dd>
     </div>
   );
 }
+
+/* ───────────────────────── Page ───────────────────────── */
 
 function EgaContent() {
   const router = useRouter();
@@ -170,19 +292,17 @@ function EgaContent() {
   if (!cls) {
     return (
       <Shell>
-        <Card>
-          <CardHeader>
-            <h1 className="text-2xl font-bold text-olympiad-900">শ্রেণি নির্বাচন করুন</h1>
-            <p className="text-olympiad-700">{EGA.name} · {EGA.examTitle}</p>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2">
+        <Panel className="p-6 sm:p-10">
+          <h1 className="text-2xl font-bold text-olympiad-900">শ্রেণি নির্বাচন করুন</h1>
+          <p className="mt-1 text-olympiad-700">{EGA.name} · {EGA.examTitle}</p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
             {EGA.classes.map((c) => (
               <Button key={c.key} size="lg" onClick={() => router.replace(`/register/ega?class=${c.key}`)}>
                 {c.label} · {c.labelBn}
               </Button>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </Panel>
       </Shell>
     );
   }
@@ -195,8 +315,10 @@ function EgaContent() {
         event.nagad_number ? "nagad" : null,
       ].filter(Boolean) as ScholarshipPaymentMethod[])
     : [];
-  const fee = event && event.registration_fee > 0 ? `৳ ${event.registration_fee}` : "শীঘ্রই জানানো হবে";
-  const payNumber = method === "bkash" ? event?.bkash_number : method === "nagad" ? event?.nagad_number : "";
+  const feeAmount = event && event.registration_fee > 0 ? `৳${event.registration_fee}` : null;
+  const fee = feeAmount ?? "শীঘ্রই জানানো হবে";
+  const payNumber = (method === "bkash" ? event?.bkash_number : method === "nagad" ? event?.nagad_number : "") ?? "";
+  const style = METHOD_STYLE[method];
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -225,12 +347,19 @@ function EgaContent() {
     if (method !== "offline") {
       sender = normalizeMobile(senderNumber) ?? "";
       if (!sender) next.sender = "যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন।";
-      trx = transactionId.trim().toUpperCase();
-      if (!TRX_PATTERN[method].test(trx)) next.trx = "Transaction ID সঠিক নয়।";
+      trx = transactionId.replace(/\s+/g, "").toUpperCase();
+      if (!trx) next.trx = "Transaction ID লিখুন।";
+      else if (trx.length > MAX_TRX_LEN) next.trx = "Transaction ID অনেক বড় হয়ে গেছে।";
     }
 
     setErrors(next);
-    if (Object.keys(next).length > 0 || !signature || !birthCert || !gender || !mobile) return;
+    if (Object.keys(next).length > 0 || !signature || !birthCert || !gender || !mobile) {
+      // Bring the first problem into view on small screens.
+      requestAnimationFrame(() =>
+        document.querySelector("[aria-invalid='true'], [data-field-error]")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -275,148 +404,289 @@ function EgaContent() {
     }
   }
 
-  return (
-    <Shell>
-      {loading ? (
-        <Card><CardContent className="py-12 text-center text-olympiad-700">লোড হচ্ছে…</CardContent></Card>
-      ) : loadError ? (
-        <Card>
-          <CardContent className="space-y-4 py-10 text-center">
-            <p className="text-red-600">{loadError}</p>
-            <Button onClick={() => void load()}>আবার চেষ্টা করুন</Button>
-          </CardContent>
-        </Card>
-      ) : existing ? (
+  if (loading) {
+    return (
+      <Shell>
+        <Panel className="py-16 text-center text-olympiad-700">লোড হচ্ছে…</Panel>
+      </Shell>
+    );
+  }
+  if (loadError) {
+    return (
+      <Shell>
+        <Panel className="space-y-4 py-12 text-center">
+          <p className="text-red-600">{loadError}</p>
+          <Button onClick={() => void load()}>আবার চেষ্টা করুন</Button>
+        </Panel>
+      </Shell>
+    );
+  }
+  if (existing) {
+    return (
+      <Shell>
         <RegisteredCard reg={existing} classLabel={classLabel} />
-      ) : !event || !event.is_active ? (
-        <Card>
-          <CardContent className="space-y-2 py-10 text-center">
-            <p className="text-lg font-semibold text-olympiad-900">{classLabel} রেজিস্ট্রেশন এখনও শুরু হয়নি।</p>
-            <p className="text-olympiad-700">শীঘ্রই শুরু হবে। পরে আবার দেখুন।</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <form onSubmit={handleSubmit} noValidate>
-          <Card>
-            <CardHeader>
-              <p className="text-sm font-medium text-olympiad-500">{EGA.examTitle} · {EGA.examTitleBn}</p>
-              <h1 className="text-2xl font-bold text-olympiad-900">{classLabel} রেজিস্ট্রেশন</h1>
-              <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
-                <Detail label="Fee · ফি" value={fee} />
-                <Detail label="Venue · কেন্দ্র" value={event.venue || EGA.venue} />
-                <Detail label="Date · তারিখ" value={event.date_tbd ? event.event_date_text || "শীঘ্রই ঘোষণা হবে" : new Date(event.event_date).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" })} />
-              </dl>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <section className="space-y-4">
-                <h2 className="font-semibold text-olympiad-900">শিক্ষার্থীর তথ্য</h2>
-                <Input label="Student's name in English (অ্যাডমিট কার্ডে যেভাবে ছাপা হবে)" placeholder="e.g. Most. Zannati Khatun" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} maxLength={255} autoComplete="name" />
-                <fieldset>
-                  <legend className="text-sm font-medium text-olympiad-900">Gender · লিঙ্গ</legend>
-                  <div className="mt-2 grid grid-cols-2 gap-3">
-                    {(["male", "female"] as const).map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => setGender(g)}
-                        aria-pressed={gender === g}
-                        className={cn(
-                          "rounded-xl border px-4 py-3 text-sm font-medium transition",
-                          gender === g ? "border-olympiad-500 bg-olympiad-50 text-olympiad-900" : "border-olympiad-100 text-olympiad-700 hover:border-olympiad-300",
-                        )}
-                      >
-                        {g === "male" ? "ছেলে · Male" : "মেয়ে · Female"}
-                      </button>
-                    ))}
-                  </div>
-                  {errors.gender && <p className="mt-1 text-sm text-red-600">{errors.gender}</p>}
-                </fieldset>
-                <Input label="School name in English · স্কুলের নাম (ইংরেজিতে)" value={school} onChange={(e) => setSchool(e.target.value)} error={errors.school} maxLength={255} />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Input label="Guardian's name · অভিভাবকের নাম" value={guardian} onChange={(e) => setGuardian(e.target.value)} error={errors.guardian} maxLength={255} />
-                  <Input label="Guardian's mobile · অভিভাবকের মোবাইল" value={guardianMobile} onChange={(e) => setGuardianMobile(e.target.value)} error={errors.guardianMobile} inputMode="tel" placeholder="01XXXXXXXXX" />
-                </div>
-                <FileInput
-                  label="Student's signature · শিক্ষার্থীর স্বাক্ষর"
-                  hint="সাদা কাগজে কালো কলমে স্বাক্ষর করে ছবি তুলুন (JPG বা PNG, ৫ MB এর কম)। এটি অ্যাডমিট কার্ডে ছাপা হবে।"
-                  accept="image/jpeg,image/png"
-                  file={signature}
-                  onFileChange={setSignature}
-                  error={errors.signature}
-                  required
-                />
-                <FileInput
-                  label="Birth registration certificate · জন্মনিবন্ধন সনদ"
-                  hint="জন্মনিবন্ধন সনদের পরিষ্কার ছবি বা স্ক্যান (JPG, PNG বা PDF, ১০ MB এর কম)। শুধু আয়োজকরা যাচাইয়ের জন্য দেখবেন।"
-                  accept="image/jpeg,image/png,application/pdf"
-                  file={birthCert}
-                  onFileChange={setBirthCert}
-                  error={errors.birthCert}
-                  required
-                />
-              </section>
+      </Shell>
+    );
+  }
+  if (!event || !event.is_active) {
+    return (
+      <Shell>
+        <Panel className="space-y-2 px-6 py-14 text-center">
+          <p className="text-4xl" aria-hidden="true">⏳</p>
+          <p className="text-lg font-semibold text-olympiad-900">{classLabel} রেজিস্ট্রেশন এখনও শুরু হয়নি।</p>
+          <p className="text-olympiad-700">শীঘ্রই শুরু হবে। পরে আবার দেখুন।</p>
+        </Panel>
+      </Shell>
+    );
+  }
 
-              <section className="space-y-4">
-                <h2 className="font-semibold text-olympiad-900">পেমেন্ট · Payment</h2>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {methods.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setMethod(m)}
-                      aria-pressed={method === m}
-                      className={cn(
-                        "rounded-xl border px-4 py-3 text-sm font-medium transition",
-                        method === m ? "border-olympiad-500 bg-olympiad-50 text-olympiad-900" : "border-olympiad-100 text-olympiad-700 hover:border-olympiad-300",
-                      )}
-                    >
-                      {METHOD_LABEL[m]}
-                    </button>
-                  ))}
+  return (
+    <Shell
+      hero={
+        <>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-medal-500">
+            {EGA.examTitle} · {EGA.examTitleBn}
+          </p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{classLabel} রেজিস্ট্রেশন</h1>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <InfoChip label="Fee · ফি" value={fee} />
+            <InfoChip label="Venue · কেন্দ্র" value={event.venue || EGA.venue} />
+            <InfoChip label="Date · তারিখ" value={eventDateText(event)} />
+          </div>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate className="space-y-6">
+        {/* 1 — Student */}
+        <Panel className="space-y-5 p-6 sm:p-8">
+          <StepHeading step="১" title="শিক্ষার্থীর তথ্য" subtitle="নাম ও স্কুলের নাম ইংরেজিতে লিখুন, অ্যাডমিট কার্ডে এভাবেই ছাপা হবে।" />
+          <Input
+            label="Student's name in English · শিক্ষার্থীর নাম"
+            placeholder="e.g. Most. Zannati Khatun"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            error={errors.name}
+            maxLength={255}
+            autoComplete="name"
+            className="h-12"
+          />
+          <fieldset>
+            <legend className="text-sm font-medium text-olympiad-900">Gender · লিঙ্গ</legend>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              {(["male", "female"] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGender(g)}
+                  aria-pressed={gender === g}
+                  className={cn(
+                    "flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3.5 text-sm font-semibold transition",
+                    gender === g
+                      ? "border-olympiad-700 bg-olympiad-50 text-olympiad-900"
+                      : "border-gray-200 text-olympiad-700 hover:border-olympiad-300",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-4 w-4 rounded-full border-2",
+                      gender === g ? "border-olympiad-700 bg-olympiad-700 shadow-[inset_0_0_0_2px_white]" : "border-gray-300",
+                    )}
+                    aria-hidden="true"
+                  />
+                  {g === "male" ? "ছেলে · Male" : "মেয়ে · Female"}
+                </button>
+              ))}
+            </div>
+            {errors.gender && <p data-field-error className="mt-1 text-sm text-red-600">{errors.gender}</p>}
+          </fieldset>
+          <Input
+            label="School name in English · স্কুলের নাম"
+            placeholder="e.g. Nischintapur Union High School"
+            value={school}
+            onChange={(e) => setSchool(e.target.value)}
+            error={errors.school}
+            maxLength={255}
+            className="h-12"
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Guardian's name · অভিভাবকের নাম"
+              value={guardian}
+              onChange={(e) => setGuardian(e.target.value)}
+              error={errors.guardian}
+              maxLength={255}
+              className="h-12"
+            />
+            <Input
+              label="Guardian's mobile · অভিভাবকের মোবাইল"
+              value={guardianMobile}
+              onChange={(e) => setGuardianMobile(e.target.value)}
+              error={errors.guardianMobile}
+              inputMode="tel"
+              placeholder="01XXXXXXXXX"
+              className="h-12"
+            />
+          </div>
+        </Panel>
+
+        {/* 2 — Documents */}
+        <Panel className="space-y-5 p-6 sm:p-8">
+          <StepHeading step="২" title="কাগজপত্র" subtitle="পরিষ্কার ছবি দিন, যাতে সহজে পড়া যায়।" />
+          <FileInput
+            label="Student's signature · শিক্ষার্থীর স্বাক্ষর"
+            hint="সাদা কাগজে কালো কলমে স্বাক্ষর করে ছবি তুলুন (JPG বা PNG, ৫ MB এর কম)। এটি অ্যাডমিট কার্ডে ছাপা হবে।"
+            accept="image/jpeg,image/png"
+            file={signature}
+            onFileChange={setSignature}
+            error={errors.signature}
+            required
+          />
+          <FileInput
+            label="Birth registration certificate · জন্মনিবন্ধন সনদ"
+            hint="জন্মনিবন্ধন সনদের পরিষ্কার ছবি বা স্ক্যান (JPG, PNG বা PDF, ১০ MB এর কম)। শুধু আয়োজকরা যাচাইয়ের জন্য দেখবেন।"
+            accept="image/jpeg,image/png,application/pdf"
+            file={birthCert}
+            onFileChange={setBirthCert}
+            error={errors.birthCert}
+            required
+          />
+        </Panel>
+
+        {/* 3 — Payment */}
+        <Panel className="space-y-5 p-6 sm:p-8">
+          <StepHeading step="৩" title="পেমেন্ট · Payment" subtitle={`রেজিস্ট্রেশন ফি ${fee}। কীভাবে দেবেন বেছে নিন।`} />
+          <div className={cn("grid gap-3", methods.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+            {methods.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMethod(m)}
+                aria-pressed={method === m}
+                className={cn(
+                  "flex items-center gap-3 rounded-2xl border-2 px-4 py-3.5 text-left text-sm font-semibold transition",
+                  method === m ? METHOD_STYLE[m].selected : "border-gray-200 text-olympiad-700 hover:border-olympiad-300",
+                )}
+              >
+                <span className={cn("h-3 w-3 shrink-0 rounded-full", METHOD_STYLE[m].dot)} aria-hidden="true" />
+                <span className={method === m ? METHOD_STYLE[m].accent : undefined}>{METHOD_LABEL[m]}</span>
+              </button>
+            ))}
+          </div>
+
+          {method === "offline" ? (
+            <div className="space-y-4">
+              <div className={cn("rounded-2xl p-5 text-white", style.panel)}>
+                <p className={cn("text-sm", style.sub)}>নগদ টাকায় দিন</p>
+                <p className="mt-1 text-3xl font-bold">{fee}</p>
+                <ol className={cn("mt-4 space-y-1.5 text-sm", style.sub)}>
+                  <li>১. এখন ফর্ম জমা দিন, সাথে সাথে রোল নম্বর পাবেন।</li>
+                  <li>২. আয়োজকদের কাছে টাকা দেওয়ার সময় রোল নম্বরটি বলুন।</li>
+                  <li>৩. টাকা পাওয়ার পর অনুমোদন হবে, তখন এখান থেকে অ্যাডমিট কার্ড নামাতে পারবেন।</li>
+                </ol>
+              </div>
+              <Input
+                label="কার কাছে / কোথায় দেবেন (ঐচ্ছিক)"
+                value={offlineNote}
+                onChange={(e) => setOfflineNote(e.target.value)}
+                maxLength={200}
+                className="h-12"
+              />
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <div className={cn("relative overflow-hidden rounded-2xl p-5 text-white sm:p-6", style.panel)}>
+                <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
+                <p className={cn("relative text-sm font-medium", style.sub)}>
+                  এই {METHOD_LABEL[method]} নম্বরে <span className="font-bold text-white">Send Money</span> করুন
+                </p>
+                <div className="relative mt-2 flex flex-wrap items-center justify-between gap-3">
+                  <p className="font-mono text-3xl font-bold tracking-wider sm:text-4xl">{payNumber}</p>
+                  <CopyButton value={payNumber} light />
                 </div>
-                {method === "offline" ? (
-                  <div className="space-y-3 rounded-xl bg-olympiad-50 p-4 text-sm text-olympiad-800">
-                    <p>ফর্ম জমা দিলেই আপনার রোল নম্বর দেখানো হবে। আয়োজকদের কাছে নগদ ফি ({fee}) দেওয়ার সময় রোল নম্বরটি বলুন। টাকা পাওয়ার পর রেজিস্ট্রেশন অনুমোদিত হবে এবং অ্যাডমিট কার্ড পাওয়া যাবে।</p>
-                    <Input label="কার কাছে / কোথায় দেবেন (ঐচ্ছিক)" value={offlineNote} onChange={(e) => setOfflineNote(e.target.value)} maxLength={200} />
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <p className="rounded-xl bg-olympiad-50 p-4 text-sm text-olympiad-800">
-                      {METHOD_LABEL[method]} নম্বর <span className="font-mono font-semibold">{payNumber}</span> এ {fee} Send Money করুন, তারপর নিচের তথ্য দিন।
-                    </p>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Input label="যে নম্বর থেকে পাঠিয়েছেন" value={senderNumber} onChange={(e) => setSenderNumber(e.target.value)} error={errors.sender} inputMode="tel" placeholder="01XXXXXXXXX" />
-                      <Input label="Transaction ID" value={transactionId} onChange={(e) => setTransactionId(e.target.value.toUpperCase())} error={errors.trx} autoCapitalize="characters" />
-                    </div>
+                {feeAmount && (
+                  <div className="relative mt-4 inline-flex items-baseline gap-2 rounded-xl bg-white/15 px-4 py-2">
+                    <span className={cn("text-sm", style.sub)}>পরিমাণ</span>
+                    <span className="text-2xl font-bold">{feeAmount}</span>
                   </div>
                 )}
-              </section>
+                <ol className={cn("relative mt-4 space-y-1 text-sm", style.sub)}>
+                  <li>১. {METHOD_LABEL[method]} অ্যাপ বা {method === "bkash" ? "*247#" : "*167#"} ডায়াল করে Send Money করুন।</li>
+                  <li>২. টাকা পাঠানোর পর SMS-এ আসা Transaction ID (TrxID) নিচে লিখুন।</li>
+                </ol>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  label="যে নম্বর থেকে পাঠিয়েছেন"
+                  value={senderNumber}
+                  onChange={(e) => setSenderNumber(e.target.value)}
+                  error={errors.sender}
+                  inputMode="tel"
+                  placeholder="01XXXXXXXXX"
+                  className="h-12"
+                />
+                <Input
+                  label="Transaction ID (TrxID)"
+                  value={transactionId}
+                  onChange={(e) => setTransactionId(e.target.value.toUpperCase())}
+                  error={errors.trx}
+                  autoCapitalize="characters"
+                  placeholder="SMS-এ পাওয়া TrxID"
+                  maxLength={MAX_TRX_LEN}
+                  className="h-12 font-mono tracking-wider"
+                />
+              </div>
+            </div>
+          )}
+        </Panel>
 
-              {formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
-            </CardContent>
-            <CardFooter>
-              <Button type="submit" size="lg" loading={submitting} className="w-full sm:w-auto">
-                রেজিস্ট্রেশন জমা দিন
-              </Button>
-            </CardFooter>
-          </Card>
-        </form>
-      )}
+        {formError && (
+          <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-red-200">
+            {formError}
+          </p>
+        )}
+
+        <Panel className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="text-sm text-olympiad-700">
+            <p className="font-semibold text-olympiad-900">{classLabel}</p>
+            <p>
+              ফি {fee} · {METHOD_LABEL[method]}
+            </p>
+          </div>
+          <Button type="submit" size="lg" loading={submitting} className="w-full px-10 sm:w-auto">
+            রেজিস্ট্রেশন জমা দিন →
+          </Button>
+        </Panel>
+      </form>
     </Shell>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ hero, children }: { hero?: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-olympiad-50/40 px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div className="flex items-center gap-4">
-          <Image src={EGA.logo} alt={`${EGA.name} logo`} width={56} height={56} className="h-14 w-14 rounded-full object-contain" />
-          <div>
-            <p className="font-semibold text-olympiad-900">{EGA.name}</p>
-            <p className="text-sm italic text-olympiad-500">{EGA.tagline}</p>
+    <div className="min-h-[calc(100vh-4rem)] pb-14">
+      <div className="relative overflow-hidden bg-olympiad-900 text-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-medal-500/20 blur-3xl"
+        />
+        <div className={cn("relative mx-auto max-w-3xl px-4 pt-10 sm:px-6", hero ? "pb-24" : "pb-20")}>
+          <div className="flex items-center gap-4">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-lg ring-4 ring-medal-500/40">
+              <Image src={EGA.logo} alt={`${EGA.name} logo`} width={60} height={60} className="h-full w-full object-contain" />
+            </span>
+            <div>
+              <p className="font-semibold uppercase tracking-[0.15em] text-medal-500">{EGA.name}</p>
+              <p className="text-sm italic text-olympiad-100/80">{EGA.tagline}</p>
+            </div>
           </div>
+          {hero && <div className="mt-8">{hero}</div>}
         </div>
+      </div>
+      <div className="relative mx-auto -mt-14 max-w-3xl space-y-6 px-4 sm:px-6">
         {children}
         <p className="text-center text-xs text-olympiad-500">Registered &amp; managed via Shikhor · www.shikhor.net</p>
       </div>
