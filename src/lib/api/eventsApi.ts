@@ -24,6 +24,9 @@ export interface ActiveEvent {
   image_url: string;
   /** ISO 8601 datetime, with an explicit offset. */
   event_date: string;
+  /** When true, `event_date` is a placeholder: show `event_date_text`. */
+  date_tbd?: boolean;
+  event_date_text?: string;
 }
 
 /**
@@ -50,6 +53,8 @@ export async function getActiveEvent(): Promise<ActiveEvent | null> {
       description: event.description ?? "",
       image_url: event.image_url ?? "",
       event_date: event.event_date,
+      date_tbd: event.date_tbd ?? false,
+      event_date_text: event.event_date_text ?? "",
     };
   } catch {
     return null;

@@ -39,7 +39,10 @@ export default async function HomePage() {
       // the countdown timer, and derive the display string from it. Neither
       // falls back to the static date.
       eventDateISO: event.event_date,
-      eventDate: formatEventDate(event.event_date),
+      eventDate: event.date_tbd
+        ? event.event_date_text || "Date to be announced"
+        : formatEventDate(event.event_date),
+      dateTentative: event.date_tbd ?? false,
       image: heroConfig.image,
       imageAlt: heroConfig.imageAlt,
     };
