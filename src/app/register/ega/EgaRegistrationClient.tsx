@@ -192,7 +192,7 @@ function RegisteredCard({ reg, classLabel }: { reg: Registration; classLabel: st
         <p className="relative text-sm text-olympiad-100">{EGA.examTitle} · {classLabel}</p>
         <h1 className="relative mt-1 text-2xl font-bold">রেজিস্ট্রেশন সম্পন্ন হয়েছে 🎉</h1>
         <div className="relative mx-auto mt-6 max-w-xs rounded-2xl border-2 border-dashed border-medal-500/70 bg-white/5 px-6 py-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-medal-500">Roll No · রোল নম্বর</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-medal-500">Roll No</p>
           <p className="mt-1 font-mono text-5xl font-bold tracking-[0.2em]">{reg.roll_number ?? "—"}</p>
         </div>
         <p className="relative mt-4 text-sm text-olympiad-100/90">
@@ -202,11 +202,11 @@ function RegisteredCard({ reg, classLabel }: { reg: Registration; classLabel: st
 
       <div className="space-y-6 px-6 py-6 sm:px-10">
         <dl className="grid gap-4 sm:grid-cols-2">
-          <Detail label="Name · নাম" value={reg.applicant_name ?? "—"} />
-          <Detail label="Class · শ্রেণি" value={classLabel} />
-          <Detail label="School · স্কুল" value={reg.school_name ?? "—"} />
+          <Detail label="Name" value={reg.applicant_name ?? "—"} />
+          <Detail label="Class" value={classLabel} />
+          <Detail label="School" value={reg.school_name ?? "—"} />
           <Detail
-            label="Payment · পেমেন্ট"
+            label="Payment"
             value={METHOD_LABEL[reg.payment_method] + (reg.transaction_id ? ` · ${reg.transaction_id}` : "")}
           />
         </dl>
@@ -456,9 +456,9 @@ function EgaContent() {
           </p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{classLabel} রেজিস্ট্রেশন</h1>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <InfoChip label="Fee · ফি" value={fee} />
-            <InfoChip label="Venue · কেন্দ্র" value={event.venue || EGA.venue} />
-            <InfoChip label="Date · তারিখ" value={eventDateText(event)} />
+            <InfoChip label="Fee" value={fee} />
+            <InfoChip label="Venue" value={event.venue || EGA.venue} />
+            <InfoChip label="Date" value={eventDateText(event)} />
           </div>
         </>
       }
@@ -478,7 +478,7 @@ function EgaContent() {
             className="h-12"
           />
           <fieldset>
-            <legend className="text-sm font-medium text-olympiad-900">Gender · লিঙ্গ</legend>
+            <legend className="text-sm font-medium text-olympiad-900">Gender</legend>
             <div className="mt-2 grid grid-cols-2 gap-3">
               {(["male", "female"] as const).map((g) => (
                 <button
@@ -500,14 +500,14 @@ function EgaContent() {
                     )}
                     aria-hidden="true"
                   />
-                  {g === "male" ? "ছেলে · Male" : "মেয়ে · Female"}
+                  {g === "male" ? "Male" : "Female"}
                 </button>
               ))}
             </div>
             {errors.gender && <p data-field-error className="mt-1 text-sm text-red-600">{errors.gender}</p>}
           </fieldset>
           <Input
-            label="School name in English · স্কুলের নাম"
+            label="School Name in English"
             placeholder="e.g. Nischintapur Union High School"
             value={school}
             onChange={(e) => setSchool(e.target.value)}
@@ -517,7 +517,7 @@ function EgaContent() {
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
-              label="Guardian's name · অভিভাবকের নাম"
+              label="Guardian's Name"
               value={guardian}
               onChange={(e) => setGuardian(e.target.value)}
               error={errors.guardian}
@@ -525,7 +525,7 @@ function EgaContent() {
               className="h-12"
             />
             <Input
-              label="Guardian's mobile · অভিভাবকের মোবাইল"
+              label="Guardian's Mobile"
               value={guardianMobile}
               onChange={(e) => setGuardianMobile(e.target.value)}
               error={errors.guardianMobile}
@@ -540,7 +540,7 @@ function EgaContent() {
         <Panel className="space-y-5 p-6 sm:p-8">
           <StepHeading step="২" title="ছবি ও কাগজপত্র" subtitle="পরিষ্কার ছবি দিন, যাতে সহজে পড়া যায়।" />
           <FileInput
-            label="Examinee's photo · পরীক্ষার্থীর ছবি"
+            label="Examinee's Photo"
             hint="সাম্প্রতিক পাসপোর্ট সাইজের রঙিন ছবি, মুখ পরিষ্কার দেখা যায় এমন (JPG বা PNG, ৫ MB এর কম)। এটি অ্যাডমিট কার্ডে ছাপা হবে।"
             accept="image/jpeg,image/png"
             file={photo}
@@ -549,7 +549,7 @@ function EgaContent() {
             required
           />
           <FileInput
-            label="Student's signature · শিক্ষার্থীর স্বাক্ষর"
+            label="Student's Signature"
             hint="সাদা কাগজে কালো কলমে স্বাক্ষর করে ছবি তুলুন (JPG বা PNG, ৫ MB এর কম)। এটি অ্যাডমিট কার্ডে ছাপা হবে।"
             accept="image/jpeg,image/png"
             file={signature}
@@ -558,7 +558,7 @@ function EgaContent() {
             required
           />
           <FileInput
-            label="Birth registration certificate · জন্মনিবন্ধন সনদ"
+            label="Birth Registration Certificate"
             hint="জন্মনিবন্ধন সনদের পরিষ্কার ছবি বা স্ক্যান (JPG, PNG বা PDF, ১০ MB এর কম)। শুধু আয়োজকরা যাচাইয়ের জন্য দেখবেন।"
             accept="image/jpeg,image/png,application/pdf"
             file={birthCert}
@@ -570,7 +570,7 @@ function EgaContent() {
 
         {/* 3 — Payment */}
         <Panel className="space-y-5 p-6 sm:p-8">
-          <StepHeading step="৩" title="পেমেন্ট · Payment" subtitle={`রেজিস্ট্রেশন ফি ${fee}। কীভাবে দেবেন বেছে নিন।`} />
+          <StepHeading step="৩" title="পেমেন্ট" subtitle={`রেজিস্ট্রেশন ফি ${fee}। কীভাবে দেবেন বেছে নিন।`} />
           <div className={cn("grid gap-3", methods.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
             {methods.map((m) => (
               <button
@@ -646,7 +646,7 @@ function EgaContent() {
                   onChange={(e) => setTransactionId(e.target.value.toUpperCase())}
                   error={errors.trx}
                   autoCapitalize="characters"
-                  placeholder="SMS-এ পাওয়া TrxID"
+                  placeholder="e.g. 9K7X2M4P1Q"
                   maxLength={MAX_TRX_LEN}
                   className="h-12 font-mono tracking-wider"
                 />
