@@ -102,6 +102,8 @@ export async function getAllEvents(): Promise<EventListItem[]> {
         description: e.description ?? "",
         image_url: resolveImageURL(e.image_url ?? ""),
         event_date: e.event_date,
+        date_tbd: e.date_tbd ?? false,
+        event_date_text: e.event_date_text ?? "",
         is_active: e.is_active ?? false,
       }));
   } catch {

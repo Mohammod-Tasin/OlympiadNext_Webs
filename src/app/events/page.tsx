@@ -3,6 +3,13 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/Card";
 import { getAllEvents } from "@/lib/api/eventsApi";
 import { formatEventDate } from "@/lib/utils/formatEventDate";
+import { EGA } from "@/config/ega";
+
+/** EGA scholarship events register through their own form, per class. */
+function egaRegisterHref(eventId: string): string | null {
+  const cls = EGA.classes.find((c) => c.eventId === eventId);
+  return cls ? `/register/ega?class=${cls.key}` : null;
+}
 
 export const metadata: Metadata = {
   title: "All Events | Shikhor",
@@ -19,7 +26,10 @@ export const metadata: Metadata = {
  * shared registration flow.
  */
 export default async function EventsPage() {
-  const events = await getAllEvents();
+  // An EGA exam is listed only once it is switched on.
+  const events = (await getAllEvents()).filter(
+    (e) => e.is_active || !egaRegisterHref(e.id),
+  );
 
   return (
     <div className="bg-gradient-to-b from-olympiad-50 to-white">
@@ -56,7 +66,9 @@ export default async function EventsPage() {
                       <rect x="3.5" y="5" width="17" height="16" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
                       <path d="M3.5 9.5h17M8 3v3M16 3v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                     </svg>
-                    {formatEventDate(event.event_date)}
+                    {event.date_tbd
+                      ? event.event_date_text?.trim() || "তারিখ শীঘ্রই ঘোষণা হবে"
+                      : formatEventDate(event.event_date)}
                   </div>
 
                   {event.description && (
@@ -64,7 +76,10 @@ export default async function EventsPage() {
                   )}
 
                   <Link
-                    href={event.is_active ? "/register/terms" : `/events/${event.id}`}
+                    href={
+                      egaRegisterHref(event.id) ??
+                      (event.is_active ? "/register/terms" : `/events/${event.id}`)
+                    }
                     className="mt-2 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-olympiad-500 hover:text-olympiad-800"
                   >
                     {event.is_active ? "Register Now" : "View Details"}
