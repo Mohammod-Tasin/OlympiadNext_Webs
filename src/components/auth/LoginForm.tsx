@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth/useAuth";
+import { nextPathAfterLogin } from "@/lib/auth/nextPath";
 import { ApiError } from "@/lib/api/client";
 import { sendEmailOTP, verifyEmailOTP } from "@/lib/api/authApi";
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/Card";
@@ -38,7 +39,7 @@ export function LoginForm() {
     setSubmitting(true);
     try {
       await login(email.trim(), password);
-      router.push("/dashboard");
+      router.push(nextPathAfterLogin());
     } catch (err) {
       if (isUnverifiedEmail(err)) {
         setNeedsVerification(true);
@@ -75,7 +76,7 @@ export function LoginForm() {
       await verifyEmailOTP(email.trim(), otp);
       // Credentials are still in state, so finish the sign-in the user started.
       await login(email.trim(), password);
-      router.push("/dashboard");
+      router.push(nextPathAfterLogin());
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Invalid or expired code");
     } finally {

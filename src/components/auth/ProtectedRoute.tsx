@@ -3,6 +3,7 @@
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth/useAuth";
+import { loginPathFor } from "@/lib/auth/nextPath";
 import type { User } from "@/types/auth";
 
 const ONBOARDING_PATH = "/onboarding";
@@ -30,7 +31,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.replace("/login");
+      router.replace(loginPathFor(window.location.pathname + window.location.search));
     } else if (mustOnboard) {
       router.replace(ONBOARDING_PATH);
     }

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { useAuth } from "@/lib/auth/useAuth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FileInput } from "@/components/ui/FileInput";
@@ -25,7 +26,6 @@ import type {
   ScholarshipPaymentMethod,
 } from "@/types/registration";
 
-const MAX_SIGNATURE_BYTES = 5 * 1024 * 1024;
 const SIGNATURE_TYPES = ["image/jpeg", "image/png"];
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_BIRTH_CERT_BYTES = 10 * 1024 * 1024;
@@ -99,6 +99,45 @@ function normalizeMobile(raw: string, allowRocketAccount = false): string | null
 type FieldErrors = Partial<
   Record<"name" | "gender" | "school" | "guardian" | "guardianMobile" | "photo" | "signature" | "birthCert" | "sender" | "trx", string>
 >;
+
+type FieldKey = keyof FieldErrors;
+
+// One rule per field, shared by blur checks and the final submit check so
+// the two can never disagree about what is valid.
+function nameError(v: string): string | undefined {
+  const t = v.trim().replace(/\s+/g, " ");
+  if (!t) return "শিক্ষার্থীর নাম লিখুন।";
+  if (!LATIN_TEXT.test(t)) return "নাম ইংরেজি অক্ষরে লিখুন (অ্যাডমিট কার্ডে ছাপা হবে)।";
+}
+function schoolError(v: string): string | undefined {
+  const t = v.trim();
+  if (!t) return "স্কুলের নাম লিখুন।";
+  if (!LATIN_TEXT.test(t)) return "স্কুলের নাম ইংরেজি অক্ষরে লিখুন।";
+}
+function guardianError(v: string): string | undefined {
+  if (!v.trim()) return "অভিভাবকের নাম লিখুন।";
+}
+function mobileError(v: string): string | undefined {
+  if (!normalizeMobile(v)) return "সঠিক মোবাইল নম্বর দিন, যেমন 01712345678।";
+}
+function senderError(v: string, rocket: boolean): string | undefined {
+  if (!normalizeMobile(v, rocket)) return "যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন।";
+}
+function trxError(v: string): string | undefined {
+  const t = v.replace(/\s+/g, "").toUpperCase();
+  if (!t) return "Transaction ID লিখুন।";
+  if (t.length > MAX_TRX_LEN) return "Transaction ID অনেক বড় হয়ে গেছে।";
+}
+function imageError(f: File | null, missing: string): string | undefined {
+  if (!f) return missing;
+  if (!SIGNATURE_TYPES.includes(f.type)) return "শুধু JPG বা PNG ছবি।";
+  if (f.size > MAX_PHOTO_BYTES) return "ছবি ৫ MB এর কম হতে হবে।";
+}
+function birthCertError(f: File | null): string | undefined {
+  if (!f) return "জন্মনিবন্ধন সনদ আপলোড করুন।";
+  if (!BIRTH_CERT_TYPES.includes(f.type)) return "শুধু JPG, PNG বা PDF ফাইল।";
+  if (f.size > MAX_BIRTH_CERT_BYTES) return "ফাইল ১০ MB এর কম হতে হবে।";
+}
 
 const STATUS_COPY: Record<Registration["status"], { label: string; className: string; help: string }> = {
   pending: {
@@ -296,6 +335,26 @@ function EgaContent() {
   const [offlineNote, setOfflineNote] = useState("");
 
   const [errors, setErrors] = useState<FieldErrors>({});
+  const { user } = useAuth();
+  const profileDoc = user?.verification_doc || "";
+  // A document already given during profile verification stands in for
+  // the birth certificate unless the student chooses to upload another.
+  const [useProfileDoc, setUseProfileDoc] = useState(true);
+  const reuseProfileDoc = !!profileDoc && useProfileDoc;
+
+  // Typing in a field clears its error at once; leaving a filled field
+  // re-checks it, so a stale red message never sits under a valid value.
+  const setFieldError = (k: FieldKey, msg: string | undefined) =>
+    setErrors((p) => {
+      if (p[k] === msg) return p;
+      const n = { ...p };
+      if (msg) n[k] = msg;
+      else delete n[k];
+      return n;
+    });
+  const clearError = (k: FieldKey) => setFieldError(k, undefined);
+  const checkOnBlur = (k: FieldKey, value: string, rule: (v: string) => string | undefined) =>
+    setFieldError(k, value.trim() ? rule(value) : undefined);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -359,36 +418,28 @@ function EgaContent() {
 
     const next: FieldErrors = {};
     const cleanName = name.trim().replace(/\s+/g, " ");
-    if (!cleanName) next.name = "শিক্ষার্থীর নাম লিখুন।";
-    else if (!LATIN_TEXT.test(cleanName)) next.name = "নাম ইংরেজি অক্ষরে লিখুন (অ্যাডমিট কার্ডে ছাপা হবে)।";
+    next.name = nameError(name);
     if (!gender) next.gender = "ছেলে না মেয়ে নির্বাচন করুন।";
-    if (!school.trim()) next.school = "স্কুলের নাম লিখুন।";
-    else if (!LATIN_TEXT.test(school.trim())) next.school = "স্কুলের নাম ইংরেজি অক্ষরে লিখুন।";
-    if (!guardian.trim()) next.guardian = "অভিভাবকের নাম লিখুন।";
+    next.school = schoolError(school);
+    next.guardian = guardianError(guardian);
     const mobile = normalizeMobile(guardianMobile);
-    if (!mobile) next.guardianMobile = "সঠিক মোবাইল নম্বর দিন, যেমন 01712345678।";
-    if (!photo) next.photo = "পরীক্ষার্থীর ছবি আপলোড করুন।";
-    else if (!SIGNATURE_TYPES.includes(photo.type)) next.photo = "শুধু JPG বা PNG ছবি।";
-    else if (photo.size > MAX_PHOTO_BYTES) next.photo = "ছবি ৫ MB এর কম হতে হবে।";
-    if (!signature) next.signature = "স্বাক্ষরের ছবি আপলোড করুন।";
-    else if (!SIGNATURE_TYPES.includes(signature.type)) next.signature = "শুধু JPG বা PNG ছবি।";
-    else if (signature.size > MAX_SIGNATURE_BYTES) next.signature = "ছবি ৫ MB এর কম হতে হবে।";
-    if (!birthCert) next.birthCert = "জন্মনিবন্ধন সনদ আপলোড করুন।";
-    else if (!BIRTH_CERT_TYPES.includes(birthCert.type)) next.birthCert = "শুধু JPG, PNG বা PDF ফাইল।";
-    else if (birthCert.size > MAX_BIRTH_CERT_BYTES) next.birthCert = "ফাইল ১০ MB এর কম হতে হবে।";
+    next.guardianMobile = mobileError(guardianMobile);
+    next.photo = imageError(photo, "পরীক্ষার্থীর ছবি আপলোড করুন।");
+    next.signature = imageError(signature, "স্বাক্ষরের ছবি আপলোড করুন।");
+    if (!reuseProfileDoc) next.birthCert = birthCertError(birthCert);
 
     let sender = "";
     let trx = "";
     if (method !== "offline") {
       sender = normalizeMobile(senderNumber, method === "rocket") ?? "";
-      if (!sender) next.sender = "যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন।";
+      next.sender = senderError(senderNumber, method === "rocket");
       trx = transactionId.replace(/\s+/g, "").toUpperCase();
-      if (!trx) next.trx = "Transaction ID লিখুন।";
-      else if (trx.length > MAX_TRX_LEN) next.trx = "Transaction ID অনেক বড় হয়ে গেছে।";
+      next.trx = trxError(transactionId);
     }
+    for (const k of Object.keys(next) as FieldKey[]) if (!next[k]) delete next[k];
 
     setErrors(next);
-    if (Object.keys(next).length > 0 || !photo || !signature || !birthCert || !gender || !mobile) {
+    if (Object.keys(next).length > 0 || !photo || !signature || (!reuseProfileDoc && !birthCert) || !gender || !mobile) {
       // Bring the first problem into view on small screens.
       requestAnimationFrame(() =>
         document.querySelector("[aria-invalid='true'], [data-field-error]")?.scrollIntoView({ behavior: "smooth", block: "center" }),
@@ -400,7 +451,7 @@ function EgaContent() {
     try {
       const photoUploaded = await uploadUserFile(photo);
       const uploaded = await uploadUserFile(signature);
-      const birthUploaded = await uploadUserFile(birthCert);
+      const birthCertUrl = reuseProfileDoc ? profileDoc : (await uploadUserFile(birthCert!)).url;
       const reg = await submitScholarshipRegistration({
         event_id: cls.eventId,
         payment_method: method,
@@ -413,7 +464,7 @@ function EgaContent() {
         guardian_name: guardian.trim(),
         guardian_mobile: mobile,
         signature_url: uploaded.url,
-        birth_certificate_url: birthUploaded.url,
+        birth_certificate_url: birthCertUrl,
         photo_url: photoUploaded.url,
       });
       setExisting(reg);
@@ -507,7 +558,8 @@ function EgaContent() {
             label="Student's Full Name in English (নিবন্ধন অনুযায়ী)"
             placeholder="e.g. Most. Zannati Khatun"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); clearError("name"); }}
+            onBlur={(e) => checkOnBlur("name", e.target.value, nameError)}
             error={errors.name}
             maxLength={255}
             autoComplete="name"
@@ -520,7 +572,7 @@ function EgaContent() {
                 <button
                   key={g}
                   type="button"
-                  onClick={() => setGender(g)}
+                  onClick={() => { setGender(g); clearError("gender"); }}
                   aria-pressed={gender === g}
                   className={cn(
                     "flex items-center justify-center gap-2 rounded-2xl border-2 px-4 py-3.5 text-sm font-semibold transition",
@@ -546,7 +598,8 @@ function EgaContent() {
             label="School Name in English"
             placeholder="e.g. Nischintapur Union High School"
             value={school}
-            onChange={(e) => setSchool(e.target.value)}
+            onChange={(e) => { setSchool(e.target.value); clearError("school"); }}
+            onBlur={(e) => checkOnBlur("school", e.target.value, schoolError)}
             error={errors.school}
             maxLength={255}
             className="h-12"
@@ -555,7 +608,8 @@ function EgaContent() {
             <Input
               label="Guardian's Name"
               value={guardian}
-              onChange={(e) => setGuardian(e.target.value)}
+              onChange={(e) => { setGuardian(e.target.value); clearError("guardian"); }}
+              onBlur={(e) => checkOnBlur("guardian", e.target.value, guardianError)}
               error={errors.guardian}
               maxLength={255}
               className="h-12"
@@ -563,7 +617,8 @@ function EgaContent() {
             <Input
               label="Guardian's Mobile"
               value={guardianMobile}
-              onChange={(e) => setGuardianMobile(e.target.value)}
+              onChange={(e) => { setGuardianMobile(e.target.value); clearError("guardianMobile"); }}
+              onBlur={(e) => checkOnBlur("guardianMobile", e.target.value, mobileError)}
               error={errors.guardianMobile}
               inputMode="tel"
               placeholder="01XXXXXXXXX"
@@ -580,7 +635,7 @@ function EgaContent() {
             hint="সাম্প্রতিক পাসপোর্ট সাইজের রঙিন ছবি, মুখ পরিষ্কার দেখা যায় এমন (JPG বা PNG, ৫ MB এর কম)। এটি অ্যাডমিট কার্ডে ছাপা হবে।"
             accept="image/jpeg,image/png"
             file={photo}
-            onFileChange={setPhoto}
+            onFileChange={(f) => { setPhoto(f); setFieldError("photo", f ? imageError(f, "") : undefined); }}
             error={errors.photo}
             required
           />
@@ -589,19 +644,47 @@ function EgaContent() {
             hint="সাদা কাগজে কালো কলমে স্বাক্ষর করে ছবি তুলুন (JPG বা PNG, ৫ MB এর কম)। এটি অ্যাডমিট কার্ডে ছাপা হবে।"
             accept="image/jpeg,image/png"
             file={signature}
-            onFileChange={setSignature}
+            onFileChange={(f) => { setSignature(f); setFieldError("signature", f ? imageError(f, "") : undefined); }}
             error={errors.signature}
             required
           />
-          <FileInput
-            label="Birth Registration Certificate"
-            hint="জন্মনিবন্ধন সনদের পরিষ্কার ছবি বা স্ক্যান (JPG, PNG বা PDF, ১০ MB এর কম)। শুধু আয়োজকরা যাচাইয়ের জন্য দেখবেন।"
-            accept="image/jpeg,image/png,application/pdf"
-            file={birthCert}
-            onFileChange={setBirthCert}
-            error={errors.birthCert}
-            required
-          />
+          {reuseProfileDoc ? (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <p className="text-sm font-medium text-olympiad-900">Birth Registration Certificate</p>
+              <p className="mt-1 flex items-start gap-2 text-sm text-emerald-800">
+                <span aria-hidden="true">✓</span>
+                <span>প্রোফাইল যাচাইয়ের সময় দেওয়া ডকুমেন্টটি ব্যবহার করা হবে। নতুন করে দিতে হবে না।</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => setUseProfileDoc(false)}
+                className="mt-2 text-sm font-semibold text-olympiad-700 underline underline-offset-4 hover:text-olympiad-900"
+              >
+                অন্য ফাইল আপলোড করুন
+              </button>
+            </div>
+          ) : (
+            <div>
+              <FileInput
+                label="Birth Registration Certificate"
+                hint="জন্মনিবন্ধন সনদের পরিষ্কার ছবি বা স্ক্যান (JPG, PNG বা PDF, ১০ MB এর কম)। শুধু আয়োজকরা যাচাইয়ের জন্য দেখবেন।"
+                accept="image/jpeg,image/png,application/pdf"
+                file={birthCert}
+                onFileChange={(f) => { setBirthCert(f); setFieldError("birthCert", f ? birthCertError(f) : undefined); }}
+                error={errors.birthCert}
+                required
+              />
+              {profileDoc && (
+                <button
+                  type="button"
+                  onClick={() => { setUseProfileDoc(true); clearError("birthCert"); }}
+                  className="mt-2 text-sm font-semibold text-olympiad-700 underline underline-offset-4 hover:text-olympiad-900"
+                >
+                  প্রোফাইলের ডকুমেন্টটিই ব্যবহার করুন
+                </button>
+              )}
+            </div>
+          )}
         </Panel>
 
         {/* 3 — Payment */}
@@ -695,7 +778,8 @@ function EgaContent() {
                 <Input
                   label="যে নম্বর থেকে পাঠিয়েছেন"
                   value={senderNumber}
-                  onChange={(e) => setSenderNumber(e.target.value)}
+                  onChange={(e) => { setSenderNumber(e.target.value); clearError("sender"); }}
+                  onBlur={(e) => checkOnBlur("sender", e.target.value, (v) => senderError(v, method === "rocket"))}
                   error={errors.sender}
                   inputMode="tel"
                   placeholder="01XXXXXXXXX"
@@ -704,7 +788,8 @@ function EgaContent() {
                 <Input
                   label="Transaction ID (TrxID)"
                   value={transactionId}
-                  onChange={(e) => setTransactionId(e.target.value.toUpperCase())}
+                  onChange={(e) => { setTransactionId(e.target.value.toUpperCase()); clearError("trx"); }}
+                  onBlur={(e) => checkOnBlur("trx", e.target.value, trxError)}
                   error={errors.trx}
                   autoCapitalize="characters"
                   placeholder="e.g. 9K7X2M4P1Q"

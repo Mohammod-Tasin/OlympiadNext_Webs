@@ -12,8 +12,8 @@ interface BrandLogoProps {
  * matching the horizontal orientation of the official logo reference.
  *
  * Both assets live in `public/` as PNGs trimmed tight to the artwork (the
- * originals carried ~12-19% transparent padding, which made the mark read
- * small in the 4rem navbar). They are aligned with a flex row and a small
+ * originals carried up to ~35% transparent padding, which made the wordmark
+ * and its tagline read small in the 4rem navbar). They are aligned with a flex row and a small
  * positive gap; the icon box runs a little larger than the wordmark's so
  * the glyph reads a touch taller than the word, matching the reference.
  *
@@ -38,7 +38,7 @@ export function BrandLogo({ className = "", label = "Shikhor home" }: BrandLogoP
       <img
         src="/logotext.png"
         alt="Shikhor"
-        className="h-9 w-auto object-contain md:h-11"
+        className="h-10 w-auto object-contain md:h-12"
       />
     </Link>
   );
