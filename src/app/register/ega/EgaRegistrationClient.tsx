@@ -38,8 +38,21 @@ const MAX_TRX_LEN = 64;
 const METHOD_LABEL: Record<ScholarshipPaymentMethod, string> = {
   bkash: "bKash",
   nagad: "Nagad",
+  rocket: "Rocket",
   offline: "Offline (নগদ টাকা)",
 };
+
+/** USSD fallback for students without the app. */
+const METHOD_USSD: Partial<Record<ScholarshipPaymentMethod, string>> = {
+  bkash: "*247#",
+  nagad: "*167#",
+  rocket: "*322#",
+};
+
+/** "a, b" → ["a", "b"]: wallets may list several receiving numbers, in order. */
+function walletNumbers(raw?: string | null): string[] {
+  return (raw ?? "").split(/[\s,;/]+/).filter(Boolean);
+}
 
 /** Brand colours for the wallet panels, so students recognise them at a glance. */
 const METHOD_STYLE: Record<
@@ -52,6 +65,13 @@ const METHOD_STYLE: Record<
     panel: "bg-gradient-to-br from-[#E2136E] to-[#B80F59]",
     accent: "text-[#E2136E]",
     sub: "text-pink-100",
+  },
+  rocket: {
+    dot: "bg-[#8C3494]",
+    selected: "border-[#8C3494] bg-[#8C3494]/5 ring-2 ring-[#8C3494]/20",
+    panel: "bg-gradient-to-br from-[#8C3494] to-[#5E2263]",
+    accent: "text-[#8C3494]",
+    sub: "text-purple-100",
   },
   nagad: {
     dot: "bg-[#F6921E]",
@@ -69,10 +89,11 @@ const METHOD_STYLE: Record<
   },
 };
 
-function normalizeMobile(raw: string): string | null {
+function normalizeMobile(raw: string, allowRocketAccount = false): string | null {
   let n = raw.replace(/[\s-]/g, "").replace(/^\+/, "");
   if (n.startsWith("880")) n = "0" + n.slice(3);
-  return /^01[3-9]\d{8}$/.test(n) ? n : null;
+  // A Rocket account number is the mobile number plus one check digit.
+  return (allowRocketAccount ? /^01[3-9]\d{8}\d?$/ : /^01[3-9]\d{8}$/).test(n) ? n : null;
 }
 
 type FieldErrors = Partial<
@@ -321,11 +342,14 @@ function EgaContent() {
         event.allow_offline_payment ? "offline" : null,
         event.bkash_number ? "bkash" : null,
         event.nagad_number ? "nagad" : null,
+        event.rocket_number ? "rocket" : null,
       ].filter(Boolean) as ScholarshipPaymentMethod[])
     : [];
   const feeAmount = event && event.registration_fee > 0 ? `৳${event.registration_fee}` : null;
   const fee = feeAmount ?? "শীঘ্রই জানানো হবে";
-  const payNumber = (method === "bkash" ? event?.bkash_number : method === "nagad" ? event?.nagad_number : "") ?? "";
+  const payNumbers = walletNumbers(
+    method === "bkash" ? event?.bkash_number : method === "nagad" ? event?.nagad_number : method === "rocket" ? event?.rocket_number : "",
+  );
   const style = METHOD_STYLE[method];
 
   async function handleSubmit(e: FormEvent) {
@@ -356,7 +380,7 @@ function EgaContent() {
     let sender = "";
     let trx = "";
     if (method !== "offline") {
-      sender = normalizeMobile(senderNumber) ?? "";
+      sender = normalizeMobile(senderNumber, method === "rocket") ?? "";
       if (!sender) next.sender = "যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন।";
       trx = transactionId.replace(/\s+/g, "").toUpperCase();
       if (!trx) next.trx = "Transaction ID লিখুন।";
@@ -466,7 +490,12 @@ function EgaContent() {
             <InfoChip label="Venue" value={event.venue || EGA.venue} />
             <InfoChip label="Date" value={eventDateText(event)} />
           </div>
-          <SyllabusDownloadButton className="mt-6" />
+          <p className="mt-4 inline-flex rounded-full bg-medal-500 px-4 py-1.5 text-sm font-semibold text-olympiad-900">
+            রেজিস্ট্রেশনের শেষ তারিখ: {EGA.registrationDeadlineBn}
+          </p>
+          <div>
+            <SyllabusDownloadButton className="mt-4" />
+          </div>
         </>
       }
     >
@@ -578,7 +607,7 @@ function EgaContent() {
         {/* 3 — Payment */}
         <Panel className="space-y-5 p-6 sm:p-8">
           <StepHeading step="৩" title="পেমেন্ট" subtitle={`রেজিস্ট্রেশন ফি ${fee}। কীভাবে দেবেন বেছে নিন।`} />
-          <div className={cn("grid gap-3", methods.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+          <div className={cn("grid grid-cols-2 gap-3", methods.length === 3 ? "sm:grid-cols-3" : methods.length >= 4 ? "sm:grid-cols-4" : "")}>
             {methods.map((m) => (
               <button
                 key={m}
@@ -620,12 +649,37 @@ function EgaContent() {
               <div className={cn("relative overflow-hidden rounded-2xl p-5 text-white sm:p-6", style.panel)}>
                 <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
                 <p className={cn("relative text-sm font-medium", style.sub)}>
-                  এই {METHOD_LABEL[method]} নম্বরে <span className="font-bold text-white">Send Money</span> করুন
+                  {payNumbers.length > 1 ? "নিচের নম্বরে" : "এই নম্বরে"} {METHOD_LABEL[method]}-এ{" "}
+                  <span className="font-bold text-white">Send Money</span> করুন
                 </p>
-                <div className="relative mt-2 flex flex-wrap items-center justify-between gap-3">
-                  <p className="font-mono text-3xl font-bold tracking-wider sm:text-4xl">{payNumber}</p>
-                  <CopyButton value={payNumber} light />
-                </div>
+                <ul className="relative mt-3 space-y-2.5">
+                  {payNumbers.map((n, i) => (
+                    <li
+                      key={n}
+                      className={cn(
+                        "flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-2",
+                        i === 0 ? "bg-white/15 ring-1 ring-white/30" : "bg-black/10",
+                      )}
+                    >
+                      <span className="min-w-0">
+                        {payNumbers.length > 1 && (
+                          <span className={cn("block text-[11px] font-semibold uppercase tracking-wider", style.sub)}>
+                            {i === 0 ? "১ম নম্বর" : `বিকল্প নম্বর ${["", "২", "৩", "৪", "৫"][i] ?? i + 1}`}
+                          </span>
+                        )}
+                        <span className={cn("block font-mono font-bold tracking-wider", i === 0 ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl")}>
+                          {n}
+                        </span>
+                      </span>
+                      <CopyButton value={n} light />
+                    </li>
+                  ))}
+                </ul>
+                {payNumbers.length > 1 && (
+                  <p className="relative mt-3 rounded-xl bg-white/10 px-3 py-2 text-xs text-white">
+                    প্রথম নম্বরে Send Money লিমিট শেষ হয়ে গেলে পরের নম্বরে পাঠান। যেকোনো একটি নম্বরে একবার পাঠালেই হবে।
+                  </p>
+                )}
                 {feeAmount && (
                   <div className="relative mt-4 inline-flex items-baseline gap-2 rounded-xl bg-white/15 px-4 py-2">
                     <span className={cn("text-sm", style.sub)}>পরিমাণ</span>
@@ -633,7 +687,7 @@ function EgaContent() {
                   </div>
                 )}
                 <ol className={cn("relative mt-4 space-y-1 text-sm", style.sub)}>
-                  <li>১. {METHOD_LABEL[method]} অ্যাপ বা {method === "bkash" ? "*247#" : "*167#"} ডায়াল করে Send Money করুন।</li>
+                  <li>১. {METHOD_LABEL[method]} অ্যাপ বা {METHOD_USSD[method]} ডায়াল করে Send Money করুন।</li>
                   <li>২. টাকা পাঠানোর পর SMS-এ আসা Transaction ID (TrxID) নিচে লিখুন।</li>
                 </ol>
               </div>

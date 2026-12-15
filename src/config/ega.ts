@@ -12,6 +12,9 @@ export const EGA = {
   examTitleBn: "পঞ্চম বৃত্তি পরীক্ষা",
   logo: "/ega/ega-logo.jpg",
   venue: "Hazi Abdul Mozid Residential College Yard",
+  // Shown on the banner; the admit card prints the event's own date text (English).
+  examDateBn: "২১ জানুয়ারি ২০২৭ (সম্ভাব্য)",
+  registrationDeadlineBn: "২৫ ডিসেম্বর ২০২৬",
   syllabus: {
     // Served from public/ with a Content-Disposition: attachment header (next.config.mjs),
     // so the click saves the file under fileName instead of opening a viewer.

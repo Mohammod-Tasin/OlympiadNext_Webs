@@ -44,8 +44,9 @@ export function EgaScholarshipSection() {
 
           <ul className="mt-6 flex flex-wrap justify-center gap-2 text-sm lg:justify-start">
             <li className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15"><span className="text-medal-500">কেন্দ্র:</span> {EGA.venue}</li>
-            <li className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15"><span className="text-medal-500">তারিখ:</span> শীঘ্রই ঘোষণা হবে</li>
-            <li className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15"><span className="text-medal-500">পেমেন্ট:</span> bKash · Nagad · অফলাইন</li>
+            <li className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15"><span className="text-medal-500">পরীক্ষা:</span> {EGA.examDateBn}</li>
+            <li className="rounded-full bg-medal-500 px-3 py-1.5 font-semibold text-olympiad-900 shadow-sm">রেজিস্ট্রেশনের শেষ তারিখ: {EGA.registrationDeadlineBn}</li>
+            <li className="rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15"><span className="text-medal-500">পেমেন্ট:</span> bKash · Nagad · Rocket · অফলাইন</li>
           </ul>
           <p className="mt-5 text-sm text-olympiad-100/80">
             অনলাইনে রেজিস্ট্রেশন করুন, সাথে সাথে রোল নম্বর পান, পেমেন্ট যাচাইয়ের পর এখান থেকেই অ্যাডমিট কার্ড ডাউনলোড করুন।

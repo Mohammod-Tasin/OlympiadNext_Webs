@@ -9,8 +9,9 @@
 
 export type PaymentMethod = "bkash" | "nagad";
 
-/** Scholarship events (e.g. EGA) also accept cash paid to the organiser. */
-export type ScholarshipPaymentMethod = PaymentMethod | "offline";
+/** Scholarship events (e.g. EGA) also accept Rocket (when the event lists a
+ * Rocket number) and cash paid to the organiser. */
+export type ScholarshipPaymentMethod = PaymentMethod | "rocket" | "offline";
 
 export type Gender = "male" | "female";
 
@@ -86,8 +87,11 @@ export interface RegistrationEvent {
   id: string;
   title: string;
   event_date: string;
+  /** Each wallet field may list several numbers ("a, b"), in the order to
+   * use them — the next one is for when the first hits its Send Money limit. */
   bkash_number: string;
   nagad_number: string;
+  rocket_number?: string;
   /** Whole Bangladeshi Taka; 0 means the fee is not set yet. */
   registration_fee: number;
   /** "scholarship" for third-party exams like EGA (fuller form, roll at submit). */
