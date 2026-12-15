@@ -8,7 +8,7 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FileInput } from "@/components/ui/FileInput";
-import { ApiError, openProtectedFile } from "@/lib/api/client";
+import { admitCardFileName, ApiError, downloadProtectedFile } from "@/lib/api/client";
 import { uploadUserFile } from "@/lib/api/userApi";
 import { cn } from "@/lib/utils/cn";
 import {
@@ -16,6 +16,7 @@ import {
   getRegistrationEventById,
   submitScholarshipRegistration,
 } from "@/lib/api/registrationsApi";
+import { SyllabusDownloadButton } from "@/components/ega/SyllabusDownloadButton";
 import { EGA, egaClass } from "@/config/ega";
 import type {
   Gender,
@@ -218,7 +219,11 @@ function RegisteredCard({ reg, classLabel }: { reg: Registration; classLabel: st
         </div>
         <div className="flex flex-wrap gap-3">
           {reg.admit_card_url && (
-            <Button size="lg" onClick={() => void openProtectedFile(reg.admit_card_url!).catch(() => undefined)}>
+            <Button size="lg" onClick={() =>
+                void downloadProtectedFile(reg.admit_card_url!, admitCardFileName(reg.roll_number, reg.event_title)).catch(() =>
+                  window.alert("Could not download the admit card. Please sign in again and retry."),
+                )
+              }>
               <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5" aria-hidden="true">
                 <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -228,6 +233,7 @@ function RegisteredCard({ reg, classLabel }: { reg: Registration; classLabel: st
           <Link href="/dashboard">
             <Button size="lg" variant="outline">Go to dashboard</Button>
           </Link>
+          <SyllabusDownloadButton />
         </div>
       </div>
     </Panel>
@@ -460,6 +466,7 @@ function EgaContent() {
             <InfoChip label="Venue" value={event.venue || EGA.venue} />
             <InfoChip label="Date" value={eventDateText(event)} />
           </div>
+          <SyllabusDownloadButton className="mt-6" />
         </>
       }
     >

@@ -70,6 +70,44 @@ export async function openProtectedFile(path: string): Promise<void> {
   }
 }
 
+/**
+ * Downloads an owner-only backend file straight to the device's Downloads
+ * folder under `filename` (e.g. "Admit-Card-511003.pdf") instead of opening
+ * it in a viewer. Same Bearer-token fetch as openProtectedFile; the Blob is
+ * saved through a temporary <a download>, which desktop and Android Chrome
+ * honour directly and iOS Safari turns into its download prompt.
+ */
+export async function downloadProtectedFile(path: string, filename: string): Promise<void> {
+  const url = /^https?:\/\//i.test(path) ? path : `${API_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+  const request = (token: string | null) =>
+    fetch(url, { credentials: "include", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  let res = await request(getAccessToken());
+  if (res.status === 401) {
+    const token = await refreshOnce();
+    if (token) res = await request(token);
+  }
+  if (!res.ok) throw new ApiError(res.status, `Could not download the file (${res.status}).`);
+  const blob = await res.blob();
+  // A generic octet-stream type stops mobile browsers from opening the PDF inline.
+  const objectUrl = URL.createObjectURL(new Blob([blob], { type: "application/octet-stream" }));
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+}
+
+/** File name for a registration's admit card: the roll number when it has one. */
+export function admitCardFileName(roll?: string | null, eventTitle?: string | null): string {
+  if (roll) return `Admit-Card-${roll}.pdf`;
+  const slug = (eventTitle ?? "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return slug ? `Admit-Card-${slug}.pdf` : "Admit-Card.pdf";
+}
+
 export function refreshOnce(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = refreshAccessToken().finally(() => {

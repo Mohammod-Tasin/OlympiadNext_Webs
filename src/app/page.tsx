@@ -7,6 +7,7 @@ import { Timeline } from "@/components/home/Timeline";
 import { AboutShikhor } from "@/components/home/AboutShikhor";
 import { Champions } from "@/components/home/Champions";
 import { EgaScholarshipSection } from "@/components/home/EgaScholarshipSection";
+import { EgaSyllabusSection } from "@/components/home/EgaSyllabusSection";
 import { SectionSkeleton } from "@/components/ui/SectionSkeleton";
 import { heroConfig, type HeroEventConfig } from "@/data/heroConfig";
 import { getActiveEvent } from "@/lib/api/eventsApi";
@@ -52,6 +53,7 @@ export default async function HomePage() {
     <div className="flex flex-col gap-16 md:gap-24">
       <div className="flex flex-col">
         <EgaScholarshipSection />
+        <EgaSyllabusSection />
         <HeroEventBanner config={config} />
       </div>
       <Suspense fallback={<SectionSkeleton heightClassName="h-56" />}>

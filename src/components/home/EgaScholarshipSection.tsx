@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { EGA } from "@/config/ega";
+import { SyllabusDownloadButton } from "@/components/ega/SyllabusDownloadButton";
 
 /**
  * Featured homepage banner for the Education Grower Association scholarship
@@ -49,6 +50,15 @@ export function EgaScholarshipSection() {
           <p className="mt-5 text-sm text-olympiad-100/80">
             অনলাইনে রেজিস্ট্রেশন করুন, সাথে সাথে রোল নম্বর পান, পেমেন্ট যাচাইয়ের পর এখান থেকেই অ্যাডমিট কার্ড ডাউনলোড করুন।
           </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start">
+            <SyllabusDownloadButton />
+            <a
+              href="#ega-syllabus"
+              className="inline-flex items-center rounded-full px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10"
+            >
+              মানবন্টন দেখুন ↓
+            </a>
+          </div>
         </div>
 
         <div className="grid gap-4">

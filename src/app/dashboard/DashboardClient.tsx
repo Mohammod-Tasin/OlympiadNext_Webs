@@ -7,7 +7,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils/cn";
 import { getMyRegistrations } from "@/lib/api/registrationsApi";
-import { openProtectedFile } from "@/lib/api/client";
+import { admitCardFileName, downloadProtectedFile } from "@/lib/api/client";
 import { getEventRounds } from "@/lib/api/roundsApi";
 import type { Registration } from "@/types/registration";
 
@@ -90,7 +90,7 @@ function useRegistrationHighlights(registrations: Registration[] | null) {
 }
 
 function alertDownloadFailed() {
-  window.alert("Could not open the admit card. Please sign in again and retry.");
+  window.alert("Could not download the admit card. Please sign in again and retry.");
 }
 
 /** A registration's footer: admit-card status (download link once issued,
@@ -110,7 +110,10 @@ function RegistrationFooter({
     <button
       type="button"
       onClick={() => {
-        openProtectedFile(admitCardUrl).catch(() => alertDownloadFailed());
+        downloadProtectedFile(
+          admitCardUrl,
+          admitCardFileName(registration.roll_number, registration.event_title),
+        ).catch(() => alertDownloadFailed());
       }}
       className="inline-flex items-center gap-1.5 text-sm font-medium text-olympiad-500 hover:text-olympiad-800"
     >
