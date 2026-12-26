@@ -22,13 +22,9 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (isEgaHost(request.headers.get("host"))) {
-    if (pathname === "/ega" || pathname.startsWith("/ega/")) {
-      // Already an internal path (a direct hit on /ega/...): strip it so
-      // there is exactly one public URL per page.
-      const url = request.nextUrl.clone();
-      url.pathname = pathname.replace(/^\/ega/, "") || "/";
-      return NextResponse.redirect(url);
-    }
+    // Next runs the proxy again on the rewritten path, so an /ega path is
+    // already internal: let it through.
+    if (pathname === "/ega" || pathname.startsWith("/ega/")) return NextResponse.next();
     const url = request.nextUrl.clone();
     url.pathname = `/ega${pathname === "/" ? "" : pathname}`;
     return NextResponse.rewrite(url);
