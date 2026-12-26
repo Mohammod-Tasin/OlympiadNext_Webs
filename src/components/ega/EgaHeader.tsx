@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth/useAuth";
@@ -10,6 +11,7 @@ const LINKS = [
   { href: "/#syllabus", label: "সিলেবাস" },
   { href: "/register", label: "রেজিস্ট্রেশন" },
   { href: "/admit-card", label: "অ্যাডমিট কার্ড" },
+  { href: "/#shikhor", label: "শিখর সম্পর্কে" },
 ];
 
 export function EgaHeader() {
@@ -29,6 +31,14 @@ export function EgaHeader() {
           ))}
         </nav>
         <div className="hidden items-center gap-2 md:flex">
+          <a
+            href="https://shikhor.net"
+            className="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-olympiad-700 ring-1 ring-olympiad-200 transition hover:bg-olympiad-50 lg:flex"
+            title="shikhor.net"
+          >
+            Presented by
+            <Image src="/logotext.png" alt="শিখর" width={44} height={16} className="h-4 w-auto object-contain" />
+          </a>
           {signedIn ? (
             <>
               <Link href="/dashboard" className="rounded-full bg-olympiad-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-olympiad-900">
@@ -79,6 +89,9 @@ export function EgaHeader() {
               ফোন নম্বর দিয়ে লগ ইন
             </Link>
           )}
+          <a href="https://shikhor.net" className="mt-3 flex items-center justify-center gap-1.5 py-2 text-xs text-olympiad-600">
+            Presented by <Image src="/logotext.png" alt="শিখর" width={44} height={16} className="h-4 w-auto object-contain" /> · shikhor.net
+          </a>
         </div>
       )}
     </header>

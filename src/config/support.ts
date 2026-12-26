@@ -1,7 +1,7 @@
 /**
  * Help lines. Each site has its own and never shows the other's:
- * shikhor.net uses Shikhor's number (also its bKash/Nagad number, and on
- * WhatsApp); ega.shikhor.net uses the EGA office number.
+ * shikhor.net uses Shikhor's number (also its bKash/Nagad number); ega.shikhor.net
+ * uses the EGA help line. Both are on WhatsApp.
  */
 export interface SupportLine {
   /** As people read it: 01516-568915 */
@@ -19,9 +19,9 @@ export const SHIKHOR_SUPPORT: SupportLine = {
 };
 
 export const EGA_SUPPORT: SupportLine = {
-  display: "01743-952141",
-  tel: "+8801743952141",
-  whatsapp: null,
+  display: "01518-961553",
+  tel: "+8801518961553",
+  whatsapp: "8801518961553",
 };
 
 export function whatsappLink(line: SupportLine, text?: string): string | null {

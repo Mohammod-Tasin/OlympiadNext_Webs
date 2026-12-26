@@ -9,10 +9,18 @@ import { PhoneIcon, WhatsAppIcon } from "./icons";
  * "Call" and "WhatsApp", so a student or parent can reach a person from any
  * page without hunting for the number.
  */
-export function SupportFab({ line = SHIKHOR_SUPPORT, label = "সাহায্য লাগবে?" }: { line?: SupportLine; label?: string }) {
+export function SupportFab({
+  line = SHIKHOR_SUPPORT,
+  label = "সাহায্য লাগবে?",
+  waText = "আসসালামু আলাইকুম, শিখর সম্পর্কে জানতে চাই।",
+}: {
+  line?: SupportLine;
+  label?: string;
+  waText?: string;
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const wa = whatsappLink(line, "আসসালামু আলাইকুম, শিখর সম্পর্কে জানতে চাই।");
+  const wa = whatsappLink(line, waText);
   const text = wa ? "কল করুন বা WhatsApp-এ মেসেজ দিন" : "যেকোনো তথ্যের জন্য কল করুন";
 
   useEffect(() => {

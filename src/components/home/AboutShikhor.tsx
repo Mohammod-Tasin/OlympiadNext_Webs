@@ -1,9 +1,9 @@
 /** Verbatim copy — the English and Bengali descriptions are kept in sync
  * and must not be paraphrased. */
-const ABOUT_EN =
+export const ABOUT_EN =
   "Shikhor is a premier academic platform dedicated to discovering and nurturing young talents across the nation. Through competitive olympiads and interactive learning, we aim to bridge the gap between dreams and reality, empowering students to reach their highest potential.";
 
-const ABOUT_BN =
+export const ABOUT_BN =
   "শিখর হলো দেশব্যাপী তরুণ প্রতিভাদের খুঁজে বের করা এবং তাদের মেধার বিকাশে নিবেদিত একটি শীর্ষস্থানীয় একাডেমিক প্ল্যাটফর্ম। প্রতিযোগিতামূলক অলিম্পিয়াড এবং আনন্দদায়ক শিক্ষার মাধ্যমে আমরা স্বপ্ন ও বাস্তবতার মাঝে সেতুবন্ধন তৈরি করতে চাই, যাতে শিক্ষার্থীরা তাদের সর্বোচ্চ সম্ভাবনার শিখরে পৌঁছাতে পারে।";
 
 export function AboutShikhor() {
