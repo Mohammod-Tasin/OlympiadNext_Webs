@@ -9,14 +9,18 @@ export function SupportSection({
   line = SHIKHOR_SUPPORT,
   title = "যেকোনো প্রশ্নে সরাসরি কথা বলুন",
   subtitle = "রেজিস্ট্রেশন, পেমেন্ট, অ্যাডমিট কার্ড বা পরীক্ষা নিয়ে কিছু জানতে চাইলে নির্দ্বিধায় কল করুন বা WhatsApp-এ মেসেজ দিন। একজন মানুষ উত্তর দেবেন।",
+  waText = "আসসালামু আলাইকুম, শিখর সম্পর্কে জানতে চাই।",
+  id = "support",
 }: {
   line?: SupportLine;
   title?: string;
   subtitle?: string;
+  waText?: string;
+  id?: string;
 }) {
-  const wa = whatsappLink(line, "আসসালামু আলাইকুম, শিখর সম্পর্কে জানতে চাই।");
+  const wa = whatsappLink(line, waText);
   return (
-    <section aria-labelledby="support-heading" className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+    <section id={id} aria-labelledby="support-heading" className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 sm:px-6">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-olympiad-800 to-olympiad-900 px-6 py-10 text-white shadow-xl sm:px-10 md:flex md:items-center md:justify-between md:gap-10">
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-medal-500/20 blur-3xl" />
         <div className="relative max-w-xl">

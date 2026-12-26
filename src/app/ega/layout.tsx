@@ -21,7 +21,7 @@ export default function EgaLayout({ children }: { children: React.ReactNode }) {
         <main className="flex-1">{children}</main>
         <EgaFooter />
       </div>
-      <SupportFab line={EGA_SUPPORT} label="কল করুন" />
+      <SupportFab line={EGA_SUPPORT} waText="আসসালামু আলাইকুম, EGA বৃত্তি পরীক্ষা সম্পর্কে জানতে চাই।" />
     </EgaAuthProvider>
   );
 }

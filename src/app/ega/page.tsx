@@ -2,6 +2,7 @@ import { EgaHero } from "@/components/ega/EgaHero";
 import { EgaSyllabusSection } from "@/components/ega/EgaSyllabusSection";
 import { SupportSection } from "@/components/support/SupportSection";
 import { EGA_SUPPORT } from "@/config/support";
+import { PresentedByShikhor } from "@/components/ega/PresentedByShikhor";
 
 const STEPS = [
   { n: "১", title: "ফোন নম্বর দিয়ে লগ ইন", body: "নম্বর দিলে SMS-এ ৬ সংখ্যার কোড যাবে। কোড দিলেই অ্যাকাউন্ট তৈরি, কোনো ইমেইল বা পাসওয়ার্ড লাগবে না।" },
@@ -28,11 +29,13 @@ export default function EgaHome() {
         </ol>
       </section>
       <EgaSyllabusSection />
+      <PresentedByShikhor />
       <div className="py-14 md:py-20">
         <SupportSection
           line={EGA_SUPPORT}
           title="রেজিস্ট্রেশন নিয়ে কোনো প্রশ্ন?"
-          subtitle="ফর্ম পূরণ, পেমেন্ট, রোল নম্বর বা অ্যাডমিট কার্ড নিয়ে কিছু জানতে চাইলে নির্দ্বিধায় কল করুন।"
+          subtitle="ফর্ম পূরণ, পেমেন্ট, রোল নম্বর বা অ্যাডমিট কার্ড নিয়ে কিছু জানতে চাইলে নির্দ্বিধায় কল করুন বা WhatsApp-এ মেসেজ দিন।"
+          waText="আসসালামু আলাইকুম, EGA বৃত্তি পরীক্ষা সম্পর্কে জানতে চাই।"
         />
       </div>
     </div>
