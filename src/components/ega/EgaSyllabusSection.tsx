@@ -14,7 +14,7 @@ export function EgaSyllabusSection() {
   const max = Math.max(...syllabus.subjects.map((s) => s.marks));
 
   return (
-    <section id="ega-syllabus" aria-labelledby="ega-syllabus-heading" className="relative overflow-hidden bg-olympiad-50">
+    <section id="syllabus" aria-labelledby="ega-syllabus-heading" className="relative overflow-hidden bg-olympiad-50">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-medal-500/10 blur-3xl"

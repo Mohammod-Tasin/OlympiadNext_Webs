@@ -11,7 +11,7 @@ export interface EventSummary {
 /** A single event by id, or `null` if it doesn't exist (404). */
 export async function getEventById(eventId: string): Promise<EventSummary | null> {
   try {
-    return await apiFetch<EventSummary>(`/api/client/events/${eventId}`);
+    return await apiFetch<EventSummary>(`/api/client/events/${eventId}?kind=standard`);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
     throw err;

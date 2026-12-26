@@ -3,13 +3,6 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/Card";
 import { getAllEvents } from "@/lib/api/eventsApi";
 import { formatEventDate } from "@/lib/utils/formatEventDate";
-import { EGA } from "@/config/ega";
-
-/** EGA scholarship events register through their own form, per class. */
-function egaRegisterHref(eventId: string): string | null {
-  const cls = EGA.classes.find((c) => c.eventId === eventId);
-  return cls ? `/register/ega?class=${cls.key}` : null;
-}
 
 export const metadata: Metadata = {
   title: "All Events | Shikhor",
@@ -26,10 +19,8 @@ export const metadata: Metadata = {
  * shared registration flow.
  */
 export default async function EventsPage() {
-  // An EGA exam is listed only once it is switched on.
-  const events = (await getAllEvents()).filter(
-    (e) => e.is_active || !egaRegisterHref(e.id),
-  );
+  // Shikhor's own olympiads only; EGA's exams live on ega.shikhor.net.
+  const events = await getAllEvents();
 
   return (
     <div className="bg-gradient-to-b from-olympiad-50 to-white">
@@ -76,10 +67,7 @@ export default async function EventsPage() {
                   )}
 
                   <Link
-                    href={
-                      egaRegisterHref(event.id) ??
-                      (event.is_active ? "/register/terms" : `/events/${event.id}`)
-                    }
+                    href={event.is_active ? "/register/terms" : `/events/${event.id}`}
                     className="mt-2 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-olympiad-500 hover:text-olympiad-800"
                   >
                     {event.is_active ? "Register Now" : "View Details"}

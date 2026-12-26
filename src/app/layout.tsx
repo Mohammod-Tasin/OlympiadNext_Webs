@@ -1,19 +1,13 @@
-import type { Metadata } from "next";
 import { Saira, Anek_Bangla } from "next/font/google";
-import { GoogleOAuthProvider } from "@react-oauth/google";
-import { AuthProvider } from "@/lib/auth/AuthProvider";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Shikhor",
-  description: "Registration and login",
-};
-
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
-
 /**
+ * Root shell shared by both sites this app serves: shikhor.net (the
+ * `(shikhor)` route group, with its own header, footer and email/Google
+ * login) and ega.shikhor.net (`/ega`, reached through src/proxy.ts, with its
+ * own chrome and phone login). Only the fonts live here, so neither site
+ * inherits the other's navigation or session.
+ *
  * Automated dual-font system. Both families are exposed as CSS variables on
  * `<html>`; `globals.css` chains them into one `font-family` stack so the
  * browser picks Anek Bangla for Bengali codepoints and Saira for everything
@@ -36,17 +30,7 @@ const anekBangla = Anek_Bangla({
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${saira.variable} ${anekBangla.variable}`}>
-      <body>
-        <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-          <AuthProvider>
-            <div className="flex min-h-screen flex-col">
-              <Navbar />
-              <main className="flex-1">{children}</main>
-              <Footer />
-            </div>
-          </AuthProvider>
-        </GoogleOAuthProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
