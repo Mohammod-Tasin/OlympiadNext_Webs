@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { EgaGuard } from "@/components/ega/EgaGuard";
 import { useAuth } from "@/lib/auth/useAuth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -363,7 +363,7 @@ function EgaContent() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [ev, mine] = await Promise.all([getRegistrationEventById(cls.eventId), getMyRegistrations()]);
+      const [ev, mine] = await Promise.all([getRegistrationEventById(cls.eventId, "scholarship"), getMyRegistrations()]);
       setEvent(ev);
       setExisting(mine.find((r) => r.event_id === cls.eventId) ?? null);
     } catch {
@@ -385,7 +385,7 @@ function EgaContent() {
           <p className="mt-1 text-olympiad-700">{EGA.name} · {EGA.examTitle}</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             {EGA.classes.map((c) => (
-              <Button key={c.key} size="lg" onClick={() => router.replace(`/register/ega?class=${c.key}`)}>
+              <Button key={c.key} size="lg" onClick={() => router.replace(`/register?class=${c.key}`)}>
                 {c.label} · {c.labelBn}
               </Button>
             ))}
@@ -842,7 +842,9 @@ function Shell({ hero, children }: { hero?: ReactNode; children: ReactNode }) {
             </span>
             <div>
               <p className="font-semibold uppercase tracking-[0.15em] text-medal-500">{EGA.name}</p>
-              <p className="text-sm italic text-olympiad-100/80">{EGA.tagline}</p>
+              <p className="text-sm text-olympiad-100/80">
+                <span className="font-semibold text-white">{EGA.byline}</span> · <span className="italic">{EGA.tagline}</span>
+              </p>
             </div>
           </div>
           {hero && <div className="mt-8">{hero}</div>}
@@ -850,7 +852,7 @@ function Shell({ hero, children }: { hero?: ReactNode; children: ReactNode }) {
       </div>
       <div className="relative mx-auto -mt-14 max-w-3xl space-y-6 px-4 sm:px-6">
         {children}
-        <p className="text-center text-xs text-olympiad-500">Registered &amp; managed via Shikhor · www.shikhor.net</p>
+        <p className="text-center text-xs text-olympiad-500">{EGA.name} {EGA.byline}</p>
       </div>
     </div>
   );
@@ -858,8 +860,8 @@ function Shell({ hero, children }: { hero?: ReactNode; children: ReactNode }) {
 
 export function EgaRegistrationClient() {
   return (
-    <ProtectedRoute>
+    <EgaGuard>
       <EgaContent />
-    </ProtectedRoute>
+    </EgaGuard>
   );
 }

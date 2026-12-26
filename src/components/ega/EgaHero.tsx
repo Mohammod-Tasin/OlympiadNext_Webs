@@ -4,12 +4,11 @@ import { EGA } from "@/config/ega";
 import { SyllabusDownloadButton } from "@/components/ega/SyllabusDownloadButton";
 
 /**
- * Featured homepage banner for the Education Grower Association scholarship
- * exam — the first thing on the page while its registration runs. Static on
- * purpose (src/config/ega.ts); whether registration is open, the fee and the
- * payment numbers are checked live on /register/ega.
+ * ega.shikhor.net hero. Static on purpose (src/config/ega.ts); whether
+ * registration is open, the fee and the payment numbers are checked live on
+ * /register.
  */
-export function EgaScholarshipSection() {
+export function EgaHero() {
   return (
     <section
       aria-labelledby="ega-heading"
@@ -33,7 +32,9 @@ export function EgaScholarshipSection() {
             </span>
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-medal-500">{EGA.name}</p>
-              <p className="text-sm italic text-olympiad-100/80">{EGA.tagline}</p>
+              <p className="text-sm text-olympiad-100/80">
+                <span className="font-semibold text-white">{EGA.byline}</span> · <span className="italic">{EGA.tagline}</span>
+              </p>
             </div>
           </div>
 
@@ -54,7 +55,7 @@ export function EgaScholarshipSection() {
           <div className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start">
             <SyllabusDownloadButton />
             <a
-              href="#ega-syllabus"
+              href="#syllabus"
               className="inline-flex items-center rounded-full px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10"
             >
               মানবন্টন দেখুন ↓
@@ -66,7 +67,7 @@ export function EgaScholarshipSection() {
           {EGA.classes.map((c) => (
             <Link
               key={c.key}
-              href={`/register/ega?class=${c.key}`}
+              href={`/register?class=${c.key}`}
               className="group flex items-center justify-between rounded-2xl bg-white p-5 text-olympiad-900 shadow-xl ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-2xl sm:p-6"
             >
               <span>
@@ -79,7 +80,7 @@ export function EgaScholarshipSection() {
               </span>
             </Link>
           ))}
-          <p className="text-center text-xs text-olympiad-100/70">Registered &amp; managed via Shikhor</p>
+          <p className="text-center text-xs text-olympiad-100/70">শুধু ফোন নম্বর দিয়ে লগ ইন · কোনো ইমেইল লাগবে না</p>
         </div>
       </div>
     </section>

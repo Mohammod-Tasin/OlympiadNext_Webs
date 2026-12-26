@@ -6,6 +6,20 @@ const nextConfig = {
     // browser accepts it, falling back to WebP.
     formats: ["image/avif", "image/webp"],
   },
+  // ega.shikhor.net is served by the /ega routes of this same app: any page
+  // path on that host (no file extension, not a Next internal, not already
+  // /ega) renders the matching /ega page while the browser keeps the short
+  // URL. Done here rather than in src/proxy.ts because a proxy rewrite to
+  // another path is re-run through the proxy with the server's own host.
+  async rewrites() {
+    const ega = [{ type: "host", value: "ega\\..+" }];
+    return {
+      beforeFiles: [
+        { source: "/", has: ega, destination: "/ega" },
+        { source: "/:path((?!_next/|ega/|ega$)[^.]*)", has: ega, destination: "/ega/:path" },
+      ],
+    };
+  },
   async headers() {
     return [
       {

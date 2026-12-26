@@ -1,5 +1,6 @@
 "use client";
 
+import { SHIKHOR_SUPPORT, type SupportLine } from "@/config/support";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
@@ -7,8 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { admitCardFileName, downloadProtectedFile } from "@/lib/api/client";
 import { getMyRegistrations } from "@/lib/api/registrationsApi";
 import type { Registration } from "@/types/registration";
-
-const HELP_PHONE = "01743952141";
 
 type DownloadState = "idle" | "working" | "done" | "failed";
 
@@ -18,7 +17,7 @@ type DownloadState = "idle" | "working" | "done" | "failed";
  * one card is ready its download starts by itself; with several, each has
  * its own button.
  */
-function AdmitCards() {
+export function AdmitCards({ help = SHIKHOR_SUPPORT }: { help?: SupportLine }) {
   const [regs, setRegs] = useState<Registration[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [state, setState] = useState<Record<string, DownloadState>>({});
@@ -110,7 +109,7 @@ function AdmitCards() {
             <p className="font-semibold text-olympiad-900">এখনো কোনো অ্যাডমিট কার্ড প্রস্তুত হয়নি</p>
             <p className="mt-1 text-sm text-olympiad-700">
               {waiting.length > 0
-                ? "আপনার পেমেন্ট যাচাই চলছে। অনুমোদন হলে SMS/ইমেইলে জানানো হবে।"
+                ? "আপনার পেমেন্ট যাচাই চলছে। অনুমোদন হলে SMS বা ইমেইলে জানানো হবে।"
                 : "এই অ্যাকাউন্টে কোনো রেজিস্ট্রেশন পাওয়া যায়নি। অন্য অ্যাকাউন্ট দিয়ে রেজিস্ট্রেশন করে থাকলে সেটি দিয়ে লগ ইন করুন।"}
             </p>
             <Link href="/dashboard" className="mt-4 inline-block text-sm font-semibold text-olympiad-700 underline underline-offset-4">
@@ -122,8 +121,8 @@ function AdmitCards() {
 
       <p className="mt-8 rounded-2xl bg-olympiad-50 p-4 text-sm text-olympiad-800">
         যেকোনো তথ্যের জন্য কল করুন:{" "}
-        <a href={`tel:${HELP_PHONE}`} className="font-semibold text-olympiad-900 underline underline-offset-4">
-          {HELP_PHONE}
+        <a href={`tel:${help.tel}`} className="font-semibold text-olympiad-900 underline underline-offset-4">
+          {help.display}
         </a>
       </p>
     </div>

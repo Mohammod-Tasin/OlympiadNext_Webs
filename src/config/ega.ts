@@ -7,6 +7,8 @@
 export const EGA = {
   name: "Education Grower Association",
   shortName: "EGA",
+  /** Always shown with the name: the exam is run on Shikhor. */
+  byline: "by Shikhor",
   tagline: "Touch the Dream",
   examTitle: "Fifth Scholarship Examination",
   examTitleBn: "পঞ্চম বৃত্তি পরীক্ষা",

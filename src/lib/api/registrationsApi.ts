@@ -18,7 +18,7 @@ import type {
  */
 export async function getRegistrationEvent(): Promise<RegistrationEvent | null> {
   try {
-    const e = await apiFetch<RegistrationEvent>("/api/client/events", { skipAuth: true });
+    const e = await apiFetch<RegistrationEvent>("/api/client/events?kind=standard", { skipAuth: true });
     return e && e.id ? e : null;
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;
@@ -49,9 +49,12 @@ export function submitRegistration(payload: CreateRegistrationRequest) {
  * A specific event by id (any event, not only the homepage's active one),
  * with the caller's `is_registered` flag when signed in.
  */
-export async function getRegistrationEventById(id: string): Promise<RegistrationEvent | null> {
+export async function getRegistrationEventById(
+  id: string,
+  kind: "standard" | "scholarship" = "standard",
+): Promise<RegistrationEvent | null> {
   try {
-    const e = await apiFetch<RegistrationEvent>(`/api/client/events/${encodeURIComponent(id)}`);
+    const e = await apiFetch<RegistrationEvent>(`/api/client/events/${encodeURIComponent(id)}?kind=${kind}`);
     return e && e.id ? e : null;
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null;

@@ -6,13 +6,11 @@ import { HowToParticipate } from "@/components/home/HowToParticipate";
 import { Timeline } from "@/components/home/Timeline";
 import { AboutShikhor } from "@/components/home/AboutShikhor";
 import { Champions } from "@/components/home/Champions";
-import { EgaScholarshipSection } from "@/components/home/EgaScholarshipSection";
-import { EgaSyllabusSection } from "@/components/home/EgaSyllabusSection";
+import { SupportSection } from "@/components/support/SupportSection";
 import { SectionSkeleton } from "@/components/ui/SectionSkeleton";
 import { heroConfig, type HeroEventConfig } from "@/data/heroConfig";
 import { getActiveEvent } from "@/lib/api/eventsApi";
 import { formatEventDate } from "@/lib/utils/formatEventDate";
-import { isEgaEvent } from "@/config/ega";
 
 export const metadata: Metadata = {
   title: "Shikhor",
@@ -20,11 +18,8 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  // The EGA scholarship events have their own banner; never let one of them
-  // take over the Shikhor olympiad hero (the backend only returns one when no
-  // olympiad is active).
-  const active = await getActiveEvent();
-  const event = active && !isEgaEvent(active.id) ? active : null;
+  // Shikhor's own olympiads only (?kind=standard); EGA lives on its own site.
+  const event = await getActiveEvent();
 
   // The API drives the event's text and dates; the hero image is always the
   // bundled static asset (backend image uploads were removed). When there is
@@ -51,11 +46,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col gap-16 md:gap-24">
-      <div className="flex flex-col">
-        <EgaScholarshipSection />
-        <EgaSyllabusSection />
-        <HeroEventBanner config={config} />
-      </div>
+      <HeroEventBanner config={config} />
       <Suspense fallback={<SectionSkeleton heightClassName="h-56" />}>
         <NoticeBoard />
       </Suspense>
@@ -69,6 +60,9 @@ export default async function HomePage() {
       </Suspense>
       <AboutShikhor />
       <Champions />
+      <div className="pb-16 md:pb-24">
+        <SupportSection />
+      </div>
     </div>
   );
 }

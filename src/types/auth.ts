@@ -30,6 +30,11 @@ export interface User {
    * verification (see `is_notification_phone_verified`). */
   notification_phone?: string;
   is_notification_phone_verified?: boolean;
+
+  /** Sign-in phone of an ega.shikhor.net account (no email there). */
+  phone?: string;
+  has_password?: boolean;
+  auth_provider?: "local" | "google" | "phone";
 }
 
 /** Matches the backend's `method` field on

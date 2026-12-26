@@ -36,7 +36,7 @@ export interface ActiveEvent {
  */
 export async function getActiveEvent(): Promise<ActiveEvent | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/client/events`, {
+    const res = await fetch(`${API_BASE_URL}/api/client/events?kind=standard`, {
       next: { revalidate: 60 },
     });
 
@@ -84,7 +84,7 @@ function resolveImageURL(path: string): string {
  */
 export async function getAllEvents(): Promise<EventListItem[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/client/events/all`, {
+    const res = await fetch(`${API_BASE_URL}/api/client/events/all?kind=standard`, {
       next: { revalidate: 60 },
     });
     if (!res.ok) return [];

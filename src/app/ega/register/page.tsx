@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { EgaRegistrationClient } from "./EgaRegistrationClient";
 
 export const metadata: Metadata = {
-  title: "EGA Scholarship Registration | Shikhor",
+  title: "রেজিস্ট্রেশন",
   description: "Register for the Education Grower Association Fifth Scholarship Examination (Class 9 & 10).",
 };
 
