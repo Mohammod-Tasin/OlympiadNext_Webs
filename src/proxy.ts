@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * One Next.js app serves two separate sites:
  *
- * - ega.shikhor.net — Education Grower Association by Shikhor. Every path
- *   is rewritten into the `/ega` routes, so `/register` renders
- *   `src/app/ega/register`. The browser keeps seeing `/register`.
+ * - ega.shikhor.net — Education Grower Association by Shikhor. Its paths
+ *   are rewritten into the `/ega` routes by next.config.mjs, so `/register`
+ *   renders `src/app/ega/register` while the browser keeps `/register`.
  * - shikhor.net — everything else. It must not show EGA: `/ega/...` and
  *   the old `/register/ega` link are sent to the EGA site instead.
  *
@@ -21,15 +21,9 @@ function isEgaHost(host: string | null): boolean {
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  if (isEgaHost(request.headers.get("host"))) {
-    // Next runs the proxy again on the rewritten path, so an /ega path is
-    // already internal: let it through.
-    if (pathname === "/ega" || pathname.startsWith("/ega/")) return NextResponse.next();
-    // The rewrite must carry the incoming Host as its origin, or Next treats
-    // it as an external URL and proxies it out instead of serving it.
-    const origin = `${request.nextUrl.protocol}//${request.headers.get("host")}`;
-    return NextResponse.rewrite(new URL(`/ega${pathname === "/" ? "" : pathname}${search}`, origin));
-  }
+  // ega.shikhor.net itself is mapped onto /ega by the rewrites in
+  // next.config.mjs; nothing to do here for that host.
+  if (isEgaHost(request.headers.get("host"))) return NextResponse.next();
 
   if (pathname === "/register/ega") {
     const cls = request.nextUrl.searchParams.get("class");
