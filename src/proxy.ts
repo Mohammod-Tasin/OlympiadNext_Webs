@@ -25,9 +25,9 @@ export function proxy(request: NextRequest) {
     // Next runs the proxy again on the rewritten path, so an /ega path is
     // already internal: let it through.
     if (pathname === "/ega" || pathname.startsWith("/ega/")) return NextResponse.next();
-    const url = request.nextUrl.clone();
-    url.pathname = `/ega${pathname === "/" ? "" : pathname}`;
-    return NextResponse.rewrite(url);
+    // Built from request.url (not nextUrl) so the rewrite stays on the same
+    // origin as the incoming request and is served internally.
+    return NextResponse.rewrite(new URL(`/ega${pathname === "/" ? "" : pathname}${search}`, request.url));
   }
 
   if (pathname === "/register/ega") {
