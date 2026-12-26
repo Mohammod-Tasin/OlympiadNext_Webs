@@ -123,7 +123,10 @@ export function EgaAuthProvider({ children }: { children: ReactNode }) {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== AUTH_STATUS_KEY || !e.newValue) return;
       if (e.newValue.startsWith("out")) clearSession();
-      else void refreshOnce().then((t) => t && syncIdentity());
+      else
+        void refreshOnce().then((t) => {
+          if (t) void syncIdentity();
+        });
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
